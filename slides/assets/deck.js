@@ -1,11 +1,13 @@
-// zutot talk slides — minimal slide engine (no dependencies), LTR.
-// Keys: →/Space/PageDown = next, ←/PageUp = previous, Home/End,
+// zutot talk slides — minimal slide engine (no dependencies).
+// Keys: →/Space/PageDown = next, ←/PageUp = previous, Home/End; in a right-to-left deck
+// (<html dir="rtl">) ← is next and → previous, and clicks and swipes are mirrored too.
 // F = fullscreen, Esc = back to the home page (also from fullscreen),
 // +/-/0 (or Ctrl/Cmd +/-/0, Ctrl+wheel, pinch) = zoom in/out/fit.
 // No speaker-notes key: <aside> notes stay hidden. Arrow keys always change slides,
 // even when a slider has focus (a deck may add its own non-arrow keys).
 (function () {
   const stage = document.getElementById('stage');
+  const rtl = document.documentElement.dir === 'rtl';
   const slides = Array.from(stage.querySelectorAll('.slide'));
   const progress = document.createElement('div'); progress.id = 'progress';
   const counter = document.createElement('div'); counter.id = 'counter';
@@ -84,9 +86,11 @@
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     switch (e.key) {
-      case 'ArrowRight': case 'ArrowDown': case ' ': case 'PageDown': case 'Enter':
+      case 'ArrowRight': e.preventDefault(); show(rtl ? i - 1 : i + 1); break;
+      case 'ArrowLeft': e.preventDefault(); show(rtl ? i + 1 : i - 1); break;
+      case 'ArrowDown': case ' ': case 'PageDown': case 'Enter':
         e.preventDefault(); show(i + 1); break;
-      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace':
+      case 'ArrowUp': case 'PageUp': case 'Backspace':
         e.preventDefault(); show(i - 1); break;
       case 'Home': show(0); break;
       case 'End': show(slides.length - 1); break;
@@ -102,10 +106,10 @@
     }
   });
 
-  // click: right half = next, left half = previous
+  // click: right half = next, left half = previous (mirrored in a right-to-left deck)
   document.addEventListener('click', (e) => {
     if (e.target.closest('a') || interactive(e.target)) return;
-    show(e.clientX > window.innerWidth / 2 ? i + 1 : i - 1);
+    show((e.clientX > window.innerWidth / 2) !== rtl ? i + 1 : i - 1);
   });
 
   // swipe
@@ -119,7 +123,7 @@
   document.addEventListener('touchend', (e) => {
     if (x0 === null) return;
     const dx = e.changedTouches[0].clientX - x0; x0 = null;
-    if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
+    if (Math.abs(dx) > 40) show((dx < 0) !== rtl ? i + 1 : i - 1);
   });
 
   window.addEventListener('resize', () => fit());

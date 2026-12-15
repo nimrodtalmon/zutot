@@ -103,7 +103,7 @@ def maj(n, p):
     return sum(comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(n // 2 + 1, n + 1))
 
 
-# ---------- visuals ----------
+# ---------- visuals (kept from v1) ----------
 def career():
     stops = [('תל אביב', 'beach'), ('גוגל', 'g'), ('מכון ויצמן', 'atom'),
              ('ברלין', 'mug'), ('מכון ויצמן', 'atom'), ('בן-גוריון', 'desert')]
@@ -123,50 +123,6 @@ def career():
     return svg(W, H, b)
 
 
-def curve_chart(series, W=1500, H=560, n_max=101, y_lo=.5, ylabel='הרוב צודק', note=None, label_dy=None):
-    """Lines of P(majority right) against group size."""
-    X0, X1, Y0, Y1 = 200, W - 60, H - 110, 30
-    X = lambda n: X0 + (n - 1) / (n_max - 1) * (X1 - X0)
-    Y = lambda v: Y0 - (v - y_lo) / (1 - y_lo) * (Y0 - Y1)
-    o = f'<line x1="{X0}" y1="{Y0}" x2="{X1}" y2="{Y0}" stroke="{DK}" stroke-width="3"/>'
-    o += f'<line x1="{X0}" y1="{Y0}" x2="{X0}" y2="{Y1}" stroke="{DK}" stroke-width="3"/>'
-    for v in (y_lo, .75, 1):
-        o += text(X0 - 16, Y(v) + 10, f'{round(100 * v)}%', 30, GR, 'end')
-        if v > y_lo:
-            o += f'<line x1="{X0}" y1="{Y(v)}" x2="{X1}" y2="{Y(v)}" stroke="{GL}" stroke-width="2" stroke-dasharray="6 8"/>'
-    for n in (1, 51, 101):
-        o += text(X(n), Y0 + 44, str(n), 30, GR)
-    o += text((X0 + X1) / 2, Y0 + 92, 'גודל הקבוצה', 34, DK, weight=700)
-    o += text(70, (Y0 + Y1) / 2, ylabel, 34, DK, weight=700, extra=f'transform="rotate(-90 70 {(Y0 + Y1) / 2})"')
-    for i, (col, f, lab, lab_n) in enumerate(series):
-        ns = list(range(1, n_max + 1, 2))
-        pts = ' '.join(f'{X(n):.1f},{Y(f(n)):.1f}' for n in ns)
-        o += f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="7" stroke-linejoin="round"/>'
-        o += text(X(lab_n), Y(f(lab_n)) - 34 + (label_dy or {}).get(i, 0), lab, 32, col, weight=800)
-    if note:
-        o += note(X, Y)
-    return svg(W, H, o)
-
-
-def cjt_vis():
-    return curve_chart([(OR, lambda n: maj(n, .6), 'כל אחד צודק ב-60%', 75),
-                        (GR, lambda n: maj(n, .55), 'כל אחד צודק ב-55%', 60)], label_dy={1: 66})
-
-
-def corr_vis():
-    """With probability c everyone copies the same model (right 70%); otherwise each person is right 60% alone."""
-    def f(c):
-        def g(n):
-            return .7 * maj(n, c + (1 - c) * .6) + .3 * maj(n, (1 - c) * .6)
-        return g
-
-    def note(X, Y):
-        o = f'<line x1="{X(1)}" y1="{Y(.7)}" x2="{X(101)}" y2="{Y(.7)}" stroke="{GR}" stroke-width="4" stroke-dasharray="12 10"/>'
-        return o + text(X(101), Y(.7) + 44, 'המודל לבד: 70%', 30, GR, 'end', weight=700)
-    return curve_chart([(OR, f(0), 'כל אחד חושב לבד', 75),
-                        (GR, f(.25), 'ברבע מהמקרים כולם מעתיקים מאותו מודל', 40)], note=note, label_dy={1: 60})
-
-
 def scale_vis():
     W, H = 1640, 470
     b = ''
@@ -184,65 +140,8 @@ def scale_vis():
     return svg(W, H, b)
 
 
-def bundle_vis():
-    W, H = 1640, 420
-    issues = ['חינוך', 'בריאות', 'תחבורה', 'ביטחון', 'דיור', 'סביבה', 'תקציב', 'משפט']
-    b = ''
-    for k, lab in enumerate(issues):
-        x, y = 1080 + 260 * (k % 2), 60 + 92 * (k // 2)
-        b += chip(x, y, lab, PALE, DK, w=230, size=32)
-    b += f'<rect x="200" y="90" width="200" height="260" rx="14" fill="{CARD}" stroke="{DK}" stroke-width="5"/>'
-    b += f'<rect x="250" y="70" width="100" height="40" rx="8" fill="{DK}"/>'
-    b += text(300, 245, 'פתק אחד', 36, DK, weight=800)
-    b += arrow(430, 220, 920, 220, OR, 8)
-    b += text(675, 190, 'פעם בארבע שנים', 36, OR, weight=800)
-    return svg(W, H, b)
-
-
-def ld_vis():
-    """A delegation chain: arrows go from people to whom they trust; the delegate votes with all weight."""
-    W, H = 1640, 500
-    b = ''
-    pts = [(1450, 380), (1300, 250), (1450, 120), (1150, 380), (1000, 250)]
-    b += head(700, 200, 44, OR)
-    b += text(700, 380, 'מצביעה עם משקל 6', 36, DK, weight=800)
-    for (x, y) in pts:
-        b += head(x, y - 30, 26, GR)
-    b += arrow(1410, 360, 1335, 265, GR)
-    b += arrow(1410, 120, 1335, 225, GR)
-    b += arrow(1260, 230, 760, 205, GR)
-    b += arrow(1110, 370, 1035, 265, GR)
-    b += arrow(960, 230, 770, 215, GR)
-    b += text(1300, 470, 'כל אחד מעביר את הקול למי שהוא סומך עליו', 32, GR)
-    b += head(300, 170, 30, DK)
-    b += text(300, 380, 'או מצביע בעצמו', 36, DK, weight=800)
-    return svg(W, H, b)
-
-
-def leviathan_vis():
-    W, H = 1640, 520
-    b = ''
-    # left (RTL first): direct democracy
-    for k in range(35):
-        b += f'<circle cx="{1180 + 46 * (k % 7)}" cy="{70 + 46 * (k // 7)}" r="15" fill="{DK}"/>'
-    b += text(1320, 360, 'כולם מצביעים', 40, DK, weight=800)
-    b += text(1320, 410, f'101 אנשים, כל אחד צודק ב-60%', 30, GR)
-    b += text(1320, 480, f'הרוב צודק ב-{round(100 * maj(101, .6))}%', 44, GREEN, weight=800)
-    # right: everyone delegates to the best one
-    for k in range(16):
-        a = 2 * math.pi * k / 16
-        x, y = 420 + 170 * math.cos(a), 170 + 120 * math.sin(a)
-        b += f'<line x1="{x:.0f}" y1="{y:.0f}" x2="420" y2="170" stroke="{GL}" stroke-width="3"/>'
-        b += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="13" fill="{GR}"/>'
-    b += f'<circle cx="420" cy="170" r="56" fill="{OR}"/>' + text(420, 182, '80%', 34, DK, weight=800)
-    b += text(420, 410, 'כולם מאצילים לטובה ביותר', 30, GR)
-    b += text(420, 480, 'הרוב צודק ב-80%', 44, '#D64545', weight=800)
-    b += text(420, 360, 'לוויתן אחד', 40, DK, weight=800)
-    return svg(W, H, b)
-
-
 def nature_vis():
-    W, H = 1640, 420
+    W, H = 1640, 380
     b = ''
     # volunteer pool: biased (more orange than gray)
     import random
@@ -258,17 +157,6 @@ def nature_vis():
         b += f'<circle cx="{280 + 60 * (k % 5)}" cy="{160 + 70 * (k // 5)}" r="22" fill="{OR if k % 2 else BLUE}"/>'
     b += text(400, 370, 'ועדה מייצגת', 34, DK, weight=800)
     return svg(W, H, b)
-
-
-def paper_structure():
-    steps = [('סיפור', 'למה זה חשוב'), ('מודל', 'מתמטיקה פשוטה'), ('משפטים', 'מקרים פשוטים, בהוכחה'),
-             ('סימולציות', 'מקרים מורכבים'), ('דיון', 'מה למדנו, מה פתוח')]
-    out = '<div class="flow">'
-    for k, (b, s) in enumerate(steps):
-        if k:
-            out += '<span class="arrow">←</span>'
-        out += f'<div class="step{" on" if k in (1, 2) else ""}"><b>{b}</b><span>{s}</span></div>'
-    return out + '</div>'
 
 
 def tree_icon(cx, cy, color=DK):
@@ -300,41 +188,6 @@ def setting_vis():
         b += f'<line x1="{W-1065}" y1="{y}" x2="{W-1250}" y2="{262 if y < 280 else 298}" stroke="{OR}" stroke-width="5" stroke-dasharray="10 8"/>'
     b += box(W - 1420, 280, 'דמוקרטיה ישירה', 340, 96, PALE, OR, 34)
     b += text(W - 1262, 205, 'כמה קרוב?', 30, OR, 'end', weight=800) + text(W - 1262, 378, 'כמה קרוב?', 30, OR, 'end', weight=800)
-    return svg(W, H, b)
-
-
-def findings_vis():
-    W, H = 1640, 620
-    b = ''
-    x0, x1 = 540, 1040
-    X = lambda p: x0 + p * (x1 - x0)
-
-    def row(y, label, dots, deleg):
-        o = text(W - 20, y + 12, label, 40, DK, 'end', weight=700) + dots
-        o += chip(230, y, 'האצלה מדויקת יותר' if deleg else 'הגרלה מדויקת יותר',
-                  OR if deleg else GR, DK if deleg else '#fff', w=400, size=32)
-        return o
-
-    def line_dots(y, a, clusters):
-        o = ''
-        for lo, hi in clusters:
-            o += (f'<rect x="{X(lo)-38:.1f}" y="{y-38}" width="{X(hi)-X(lo)+76:.1f}" height="76" rx="38" '
-                  f'fill="{PALE}" stroke="{OR}" stroke-width="4"/>')
-        o += f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" stroke="{GL}" stroke-width="6" stroke-linecap="round"/>'
-        for p in (0, a, .5, 1 - a, 1):
-            o += f'<circle cx="{X(p):.1f}" cy="{y}" r="20" fill="{DK}"/>'
-        return o
-
-    def committee(y, n):
-        return ''.join(f'<circle cx="{x1-20-50*k}" cy="{y}" r="17" fill="{OR}"/>' for k in range(n))
-
-    b += text(X(.5), 40, 'מרכז', 28, GR, weight=700)
-    b += f'<line x1="{X(.5)}" y1="52" x2="{X(.5)}" y2="250" stroke="{GL}" stroke-width="3" stroke-dasharray="8 8"/>'
-    b += row(115, 'קבוצות קרובות למרכז', line_dots(115, .4, [(.4, .6)]), True)
-    b += row(215, 'קבוצות רחוקות ממנו', line_dots(215, .05, [(0, .05), (.95, 1)]), False)
-    b += text(W - 20, 350, 'וגודל הוועדה יכול להפוך את זה', 36, GR, 'end', weight=800)
-    b += row(435, 'ועדה קטנה', committee(435, 3), False)
-    b += row(535, 'ועדה גדולה', committee(535, 11), True)
     return svg(W, H, b)
 
 
@@ -370,16 +223,6 @@ def forest_vis(mode):
         b += text(95, 160, 'הצעה', 28, DK, weight=700)
     else:
         b += dice(110, 140, 110)
-    return svg(W, H, b)
-
-
-def tradeoff_vis():
-    W, H = 1300, 560
-    pts = {'דיוק': (650, 70), 'שליטה אישית': (180, 480), 'גיוון (בלי קורלציה)': (1120, 480)}
-    b = (f'<polygon points="650,110 220,450 1080,450" fill="{PALE}" stroke="{OR}" stroke-width="5"/>')
-    for lab, (x, y) in pts.items():
-        b += text(x, y if y < 300 else y + 50, lab, 44, DK, weight=800)
-    b += head(650, 290, 30, DK) + text(720, 320, '?', 64, OR, weight=800)
     return svg(W, H, b)
 
 
@@ -446,10 +289,249 @@ def question(q, sub=''):
 </section>'''
 
 
+
+
+# ---------- visuals (v2) ----------
+RED = '#D64545'
+
+
+def juror(cx, cy, s, pct=None, fill=DK, fg='#fff'):
+    """A person: head and body; the chance to be right is written on the belly."""
+    o = (f'<circle cx="{cx}" cy="{cy - 0.62 * s:.1f}" r="{0.3 * s:.1f}" fill="{fill}"/>'
+         f'<path d="M{cx - 0.62 * s:.1f} {cy + 0.95 * s:.1f} v{-0.6 * s:.1f} q0 {-0.62 * s:.1f} {0.62 * s:.1f} {-0.62 * s:.1f} '
+         f'q{0.62 * s:.1f} 0 {0.62 * s:.1f} {0.62 * s:.1f} v{0.6 * s:.1f} z" fill="{fill}"/>')
+    if pct:
+        o += text(cx, cy + 0.5 * s, pct, 0.36 * s, fg, weight=800)
+    return o
+
+
+def jury_side(cx, kind, pct, n_label=None):
+    """kind: 'one' (one big juror), 'three', 'crowd' (many small jurors)."""
+    o = ''
+    if kind == 'one':
+        o += juror(cx, 230, 190, pct, OR, DK)
+    elif kind == 'three':
+        for k, dx in enumerate((-190, 0, 190)):
+            o += juror(cx + dx, 250, 140, pct, DK)
+    else:
+        for i in range(5):
+            for j in range(11):
+                o += juror(cx - 300 + 60 * j, 110 + 66 * i, 30, None, DK if (i + j) % 7 else GR)
+        o += text(cx, 470, pct, 58, DK, weight=800)
+    if n_label:
+        o += text(cx, 540 if kind == 'crowd' else 480, n_label, 40, GR, weight=700)
+    return o
+
+
+def jury_q(right, left, answer=None):
+    """Two options side by side (right first, RTL); answer = (right text, left text, winner side)."""
+    W, H = 1640, 680
+    o = jury_side(1230, *right) + jury_side(410, *left)
+    o += text(820, 300, 'או', 60, GR, weight=800)
+    if answer:
+        for cx, lab, win in ((1230, answer[0], answer[2] == 'right'), (410, answer[1], answer[2] == 'left')):
+            o += chip(cx, 620 if 'crowd' in (right[0], left[0]) else 560, lab, GREEN if win else GL, '#fff' if win else DK, w=520, size=38)
+    return svg(W, H, o)
+
+
+def galton_vis():
+    W, H = 900, 560
+    o = ''
+    rows = [('787', 'ניחושים'), ('1,207', 'החציון (ליברות)'), ('1,197', 'הממוצע'), ('1,198', 'המשקל האמיתי')]
+    for k, (num, lab) in enumerate(rows):
+        y = 70 + 130 * k
+        col = OR if k == 3 else DK
+        o += text(880, y + 30, num, 76, col, 'end', weight=800)
+        o += text(560, y + 26, lab, 38, GR, 'end', weight=700)
+    return svg(W, H, o)
+
+
+def pirate_flag(cx, cy, s):
+    o = (f'<line x1="{cx - s}" y1="{cy - s * .9}" x2="{cx - s}" y2="{cy + s * 1.3}" stroke="{DK}" stroke-width="{s * .08:.1f}" stroke-linecap="round"/>'
+         f'<path d="M{cx - s} {cy - s * .9} h{s * 1.9} q-{s * .25} {s * .55} 0 {s * 1.1} h-{s * 1.9} z" fill="{DK}"/>')
+    hx, hy = cx - s * .05, cy - s * .38
+    o += f'<circle cx="{hx}" cy="{hy}" r="{s * .26:.1f}" fill="#fff"/>'
+    o += f'<circle cx="{hx - s * .1:.1f}" cy="{hy - s * .02:.1f}" r="{s * .06:.1f}" fill="{DK}"/><circle cx="{hx + s * .1:.1f}" cy="{hy - s * .02:.1f}" r="{s * .06:.1f}" fill="{DK}"/>'
+    for d in (1, -1):
+        o += (f'<line x1="{hx - s * .42:.1f}" y1="{hy + s * .22 + d * s * .14:.1f}" x2="{hx + s * .42:.1f}" y2="{hy + s * .22 - d * s * .14:.1f}" '
+              f'stroke="#fff" stroke-width="{s * .09:.1f}" stroke-linecap="round"/>')
+    return o
+
+
+def tree(x, y, followers, weight, color=OR):
+    """A delegate at (x, y) with rows of followers below; followers = list of counts per level."""
+    o, prev = '', [x]
+    for lv, cnt in enumerate(followers):
+        yy = y + 190 + lv * 160
+        xs = [x + (j - (cnt - 1) / 2) * 130 for j in range(cnt)]
+        for j, cx in enumerate(xs):
+            px = prev[min(j * len(prev) // cnt, len(prev) - 1)]
+            py = y if lv == 0 else y + 190 + (lv - 1) * 160
+            o += arrow(cx, yy - 40, px + (cx - px) * .2, py + (70 if lv == 0 else 40), GL, 5)
+        for cx in xs:
+            o += juror(cx, yy, 48, None, GR)
+        prev = xs
+    o += juror(x, y, 80, str(weight), color, DK)
+    return o
+
+
+def ld_vis():
+    W, H = 1640, 520
+    o = tree(1220, 110, [3, 2], 6) + tree(650, 110, [2, 1], 4)
+    o += juror(170, 110, 80, '1', DK)
+    o += text(170, 230, 'מצביע בעצמו', 34, GR, weight=700)
+    return svg(W, H, o)
+
+
+def leviathan(answer):
+    W, H = 1640, 560
+    o = ''
+    for k in range(35):
+        o += f'<circle cx="{1180 + 46 * (k % 7)}" cy="{70 + 46 * (k // 7)}" r="15" fill="{DK}"/>'
+    o += text(1320, 360, 'כולם מצביעים', 40, DK, weight=800)
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        x, y = 420 + 170 * math.cos(a), 170 + 120 * math.sin(a)
+        o += arrow(x, y, 420 + 120 * math.cos(a), 170 + 85 * math.sin(a), GL, 3)
+        o += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="13" fill="{GR}"/>'
+    o += f'<circle cx="420" cy="170" r="56" fill="{OR}"/>'
+    o += text(420, 360, 'כולם מאצילים לאחד', 40, DK, weight=800)
+    if answer:
+        o += text(420, 184, '80%', 34, DK, weight=800)
+        o += text(1320, 410, '101 אנשים, כל אחד צודק ב-60%', 30, GR)
+        o += text(420, 410, 'הטוב ביותר: צודק ב-80%', 30, GR)
+        o += text(1320, 490, f'הרוב צודק ב-{round(100 * maj(101, .6))}%', 46, GREEN, weight=800)
+        o += text(420, 490, 'ההחלטה נכונה ב-80%', 46, RED, weight=800)
+    else:
+        o += text(820, 200, '?', 120, OR, weight=800)
+    return svg(W, H, o)
+
+
+def reps_vis():
+    """120 seats in a half circle, fed by one ballot."""
+    W, H = 900, 520
+    o = ''
+    rows = [(150, 15), (210, 21), (270, 27), (330, 27), (390, 30)]
+    for R, n in rows:
+        for k in range(n):
+            a = math.pi * (k + .5) / n
+            o += f'<circle cx="{450 - R * math.cos(a):.1f}" cy="{430 - R * math.sin(a):.1f}" r="11" fill="{OR if (k + R) % 5 else DK}"/>'
+    o += text(450, 420, '120 נציגים', 44, DK, weight=800)
+    o += text(450, 490, 'מחליטים על הכול', 34, GR, weight=700)
+    return svg(W, H, o)
+
+
+def racks_vis():
+    W, H = 640, 420
+    o = ''
+    for k in range(4):
+        x = 40 + 150 * k
+        o += f'<rect x="{x}" y="40" width="120" height="340" rx="10" fill="{DK}"/>'
+        for j in range(12):
+            o += f'<rect x="{x + 14}" y="{56 + 26 * j}" width="92" height="16" rx="3" fill="#3B3E44"/>'
+            o += f'<circle cx="{x + 96}" cy="{64 + 26 * j}" r="4" fill="{GREEN if (j + k) % 3 else OR}"/>'
+    return svg(W, H, o)
+
+
+def size_vis():
+    """Committee size axis with the threshold (close pairs: about the square root of 2n)."""
+    W, H = 1640, 300
+    x0, x1, xt, y = 120, 1520, 820, 140
+    o = (f'<rect x="{x0}" y="{y - 40}" width="{xt - x0}" height="80" rx="40" fill="{GL}" fill-opacity=".45"/>'
+         f'<rect x="{xt}" y="{y - 40}" width="{x1 - xt}" height="80" rx="40" fill="{PALE}"/>')
+    o += text((x0 + xt) / 2, y + 13, 'הגרלה עדיפה', 40, DK, weight=800)
+    o += text((xt + x1) / 2, y + 13, 'האצלה עדיפה', 40, DK, weight=800)
+    o += f'<line x1="{xt}" y1="{y - 80}" x2="{xt}" y2="{y + 80}" stroke="{OR}" stroke-width="8"/>'
+    o += text(xt, y - 98, 'בערך √(2n)', 40, OR, weight=800)
+    o += arrow(x0, y + 100, x1, y + 100, GR, 5)
+    o += text((x0 + x1) / 2, y + 145, 'גודל הוועדה', 34, GR, weight=700)
+    return svg(W, H, o)
+
+
+def clusters_vis():
+    W, H = 1640, 330
+    x0, x1 = 540, 1040
+    X = lambda p: x0 + p * (x1 - x0)
+
+    def row(y, label, a, clusters, deleg):
+        o = text(W - 20, y + 12, label, 40, DK, 'end', weight=700)
+        for lo, hi in clusters:
+            o += (f'<rect x="{X(lo) - 38:.1f}" y="{y - 38}" width="{X(hi) - X(lo) + 76:.1f}" height="76" rx="38" '
+                  f'fill="{PALE}" stroke="{OR}" stroke-width="4"/>')
+        o += f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" stroke="{GL}" stroke-width="6" stroke-linecap="round"/>'
+        for p in (0, a, .5, 1 - a, 1):
+            o += f'<circle cx="{X(p):.1f}" cy="{y}" r="20" fill="{DK}"/>'
+        o += chip(230, y, 'האצלה מדויקת יותר' if deleg else 'הגרלה מדויקת יותר',
+                  OR if deleg else GR, DK if deleg else '#fff', w=400, size=32)
+        return o
+    o = text(X(.5), 40, 'מרכז', 28, GR, weight=700)
+    o += f'<line x1="{X(.5)}" y1="52" x2="{X(.5)}" y2="290" stroke="{GL}" stroke-width="3" stroke-dasharray="8 8"/>'
+    o += row(130, 'קבוצות קרובות למרכז', .4, [(.4, .6)], True)
+    o += row(250, 'קבוצות רחוקות ממנו', .05, [(0, .05), (.95, 1)], False)
+    return svg(W, H, o)
+
+
+def committee_rows():
+    W, H = 1640, 260
+    o = ''
+    for y, label, n, deleg in ((70, 'ועדה קטנה', 3, False), (190, 'ועדה גדולה', 11, True)):
+        o += text(W - 20, y + 12, label, 40, DK, 'end', weight=700)
+        o += ''.join(f'<circle cx="{1020 - 50 * k}" cy="{y}" r="17" fill="{OR}"/>' for k in range(n))
+        o += chip(230, y, 'האצלה מדויקת יותר' if deleg else 'הגרלה מדויקת יותר',
+                  OR if deleg else GR, DK if deleg else '#fff', w=400, size=32)
+    return svg(W, H, o)
+
+
+def keep_vis():
+    W, H = 640, 220
+    return svg(W, H, text(330, 128, 'אדם אחד, קול אחד', 56, DK, weight=800) + check(40, 110, 36))
+
+
+def best_vis():
+    """Accuracy along the knob for three populations: best at 0, in between, at 1."""
+    W, H = 520, 220
+    x0, x1, yb = 30, 490, 200
+    o = f'<line x1="{x0}" y1="{yb}" x2="{x1}" y2="{yb}" stroke="{DK}" stroke-width="3"/>'
+    for col, pk, y0 in (('#FBC07A', 0, 40), ('#F7941D', .5, 70), ('#B35F00', 1, 100)):
+        pts = ' '.join(f'{x0 + j / 40 * (x1 - x0):.1f},{y0 + 90 * (j / 40 - pk) ** 2:.1f}' for j in range(41))
+        o += f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="6" stroke-linejoin="round"/>'
+        o += text(x0 + pk * (x1 - x0), y0 - 8, '★', 40, col, weight=700)
+    return svg(W, H, o)
+
+
+def tradeoff_vis():
+    W, H = 1500, 600
+    A, B, C = (750, 150), (330, 460), (1170, 460)
+    o = (f'<polygon points="{A[0]},{A[1]} {B[0]},{B[1]} {C[0]},{C[1]}" fill="{PALE}" stroke="{OR}" '
+         f'stroke-width="6" stroke-linejoin="round"/>')
+    for (x, y), lab, icon in ((A, 'דיוק', 'target'), (B, 'שליטה', 'hand'), (C, 'גיוון', 'users')):
+        o += f'<circle cx="{x}" cy="{y}" r="62" fill="{OR}"/>'
+        o += (f'<g transform="translate({x - 30} {y - 30}) scale(2.5)" fill="none" stroke="#fff" stroke-width="1.8" '
+              f'stroke-linecap="round" stroke-linejoin="round">{ICONS[icon]}</g>')
+        o += text(x, y + 118 if y > 300 else y - 84, lab, 44, DK, weight=800)
+    o += juror(750, 370, 60, None, DK) + text(840, 330, '?', 70, OR, weight=800)
+    return svg(W, H, o)
+
+
+def paper_structure():
+    steps = [('סיפור', 'למה זה חשוב'), ('מודל', 'מתמטיקה פשוטה'), ('משפטים', 'מקרים פשוטים, בהוכחה'),
+             ('סימולציות', 'מקרים מורכבים'), ('דיון', 'מה למדנו, מה פתוח')]
+    out = '<div class="flow">'
+    for k, (b, s) in enumerate(steps):
+        if k:
+            out += '<span class="arrow">←</span>'
+        out += f'<div class="step"><b>{b}</b><span>{s}</span></div>'
+    return out + '</div>'
+
+
+def img(name, h, extra=''):
+    return f'<img src="img/{name}" style="height:{h}px" {extra}>'
+
+
 # ---------- slides ----------
 TITLE = f'''<section class="slide dark middle">
   <h1 class="huge">הנדסת דמוקרטיה</h1>
-  <p class="big orange">הגרלות, האצלות ו-{ltr('AI')}</p>
+  <p class="big orange">הגרלות, האצלות ובינה מלאכותית</p>
   <p class="big" style="margin-top:40px">פרופ' נמרוד טלמון</p>
   <p class="muted" style="font-size:34px">הנדסת תעשייה וניהול · אוניברסיטת בן-גוריון בנגב</p>
 </section>'''
@@ -459,66 +541,150 @@ S = slides.append
 
 S(f'''<section class="slide light">
   {hd('מי אני', 'user')}
-  <div class="pills"><span>דמוקרטיה דיגיטלית</span><span>{ltr('Cooperative AI')}</span><span>ממשל בבלוקצ'יין</span></div>
+  <div class="pills"><span>דמוקרטיה דיגיטלית</span><span>בינה מלאכותית שיתופית</span><span>ממשל בבלוקצ'יין</span></div>
   <div style="margin-block:auto">{career()}</div>
-  <p class="muted">המעבדה: {ltr('Digital Cooperation Lab')}</p>
+  <p class="muted">המעבדה לשיתוף פעולה דיגיטלי</p>
 </section>''')
 
-# ----- part A: the problem -----
-S(question('למה בכלל דמוקרטיה?'))
+# ----- part A -----
+S(f'''<section class="slide accent middle">
+  <h1 class="q" style="font-size:120px">למה בכלל דמוקרטיה?</h1>
+  <div class="pics">{img('us-declaration.jpg', 520)}{img('fr-declaration.jpg', 520)}</div>
+</section>''')
 
 S(f'''<section class="slide light">
   {hd('שלוש תשובות', 'help')}
   <div class="three">
     <div class="spec">{ic('scale', 120)}<div><b>שוויון</b><span>לכל אחד קול אחד</span></div></div>
     <div class="spec">{ic('hand', 120)}<div><b>לגיטימיות</b><span>קל לקבל החלטה שהשתתפתי בה</span></div></div>
-    <div class="spec hot">{ic('brain', 120)}<div><b>חוכמת ההמון</b><span>יחד אנחנו צודקים יותר</span></div></div>
+    <div class="spec">{ic('brain', 120)}<div><b>חוכמת ההמון</b><span>יחד אנחנו צודקים יותר</span></div></div>
   </div>
 </section>''')
 
 S(f'''<section class="slide light">
-  <h2>משפט המושבעים של קונדורסה</h2>
-  <p class="paper">{ltr('Condorcet, 1785')} · אם כל אחד צודק קצת יותר מחצי מהפעמים, ומחליט לבד, הרוב צודק כמעט תמיד</p>
-  <div style="margin-block:auto;align-self:center">{cjt_vis()}</div>
+  <h2>חוכמת ההמון: השור של גלטון</h2>
+  {paper_line(ltr('Galton, “Vox Populi”, Nature 1907') + ' · יריד בפלימות\', כמה ישקול השור אחרי שחיטה?')}
+  <div class="row2">
+    <figure>{img('cow.jpg', 520)}<figcaption>בתמונה: פרה אחרת</figcaption></figure>
+    <div>{galton_vis()}</div>
+  </div>
+</section>''')
+
+S(f'''<section class="slide light crowd" id="crowd">
+  <h2>ועכשיו אתם: כמה סוכריות בצנצנת?</h2>
+  <div class="row2">
+    {img('jar.svg', 700)}
+    <div class="crowdbox">
+      <div id="qr"></div>
+      <p class="crowdurl">{ltr('talmonlab.bgu.ac.il/crowd')}</p>
+      <p class="crowdn">ניחושים: <b id="cn">0</b></p>
+      <div id="reveal" class="reveal">
+        <p>החציון: <b id="cmed">–</b></p>
+        <p>הממוצע: <b id="cmean">–</b></p>
+        <p class="truth">התשובה: <b>287</b></p>
+      </div>
+    </div>
+  </div>
+  <p class="keyhint"><i>1</i> חשיפה · <i>2</i> סבב חדש</p>
 </section>''')
 
 S(f'''<section class="slide light">
-  <h2>אתונה: כולם מצביעים</h2>
+  <h2>מה עדיף?</h2>
+  <p class="paper">על כל אחד כתוב הסיכוי שהוא צודק. הקבוצה מחליטה ברוב</p>
+  <div style="margin-block:auto">{jury_q(('one', '90%', 'מושבע אחד'), ('three', '51%', '3 מושבעים'))}</div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <h2>מה עדיף?</h2>
+  <p class="paper">על כל אחד כתוב הסיכוי שהוא צודק. הקבוצה מחליטה ברוב</p>
+  <div style="margin-block:auto">{jury_q(('one', '90%', 'מושבע אחד'), ('three', '51%', '3 מושבעים'),
+                                     ('צודק ב-90%', f'הרוב צודק ב-{100 * maj(3, .51):.1f}%', 'right'))}</div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <h2>ועכשיו?</h2>
+  <p class="paper">על כל אחד כתוב הסיכוי שהוא צודק. הקבוצה מחליטה ברוב</p>
+  <div style="margin-block:auto">{jury_q(('one', '90%', 'מושבע אחד'), ('crowd', 'כל אחד 51%', 'מיליון ואחד מושבעים'))}</div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <h2>ועכשיו?</h2>
+  <p class="paper">על כל אחד כתוב הסיכוי שהוא צודק. הקבוצה מחליטה ברוב</p>
+  <div style="margin-block:auto">{jury_q(('one', '90%', 'מושבע אחד'), ('crowd', 'כל אחד 51%', 'מיליון ואחד מושבעים'),
+                                     ('צודק ב-90%', 'הרוב צודק כמעט תמיד', 'left'))}</div>
+</section>''')
+
+S(f'''<section class="slide dark middle">
+  <p class="eyebrow">{ltr('Condorcet, 1785')}</p>
+  <h2 style="font-size:84px">משפט המושבעים של קונדורסה</h2>
+  <p class="big" style="max-width:1400px">אם כל מושבע צודק קצת יותר מחצי מהזמן, ומחליט לבד,<br>אז ככל שיש יותר מושבעים, הרוב צודק כמעט תמיד</p>
+</section>''')
+
+S(f'''<section class="slide light">
+  <div class="hd"><img src="img/greek-flag.svg" style="height:84px;border-radius:8px"><h2 style="margin:0">אתונה: כולם מצביעים</h2></div>
   <p class="paper">באספה הצביעו האזרחים ישירות, ותפקידים רבים חולקו בהגרלה</p>
+  <div class="pics">
+    <figure>{img('parthenon.jpg', 500)}<figcaption>הפרתנון</figcaption></figure>
+    <figure>{img('pericles.jpg', 500)}<figcaption>פריקלס נואם לאספה (ציור, 1852)</figcaption></figure>
+  </div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <h2>אבל אנחנו מיליונים</h2>
   <div style="margin-block:auto">{scale_vis()}</div>
   <p class="box" style="text-align:center">הבעיה: קנה המידה</p>
 </section>''')
 
 S(f'''<section class="slide light">
   <h2>הפתרון של היום: נציגים</h2>
-  <p class="paper">מצביעים על חבילה אחת שלמה, ואז מחכים</p>
-  <div style="margin-block:auto">{bundle_vis()}</div>
+  <p class="paper">פתק אחד, פעם בכמה שנים, ואז הנציגים מחליטים על הכול</p>
+  <div class="row2">
+    <figure>{img('knesset.jpg', 380)}<figcaption>הכנסת</figcaption></figure>
+    <div>{reps_vis()}</div>
+  </div>
 </section>''')
 
-S(question('מה טכנולוגיה יכולה לתת?'))
+S(f'''<section class="slide accent middle">
+  <h1 class="q" style="font-size:110px">מה טכנולוגיה יכולה לתת?</h1>
+  <div class="pics">{img('laptops.jpg', 420)}{img('wilson.jpg', 420)}</div>
+</section>''')
 
 S(f'''<section class="slide light">
   {hd('כמה רעיונות', 'link')}
+  <p class="paper">כולם דרכים להתמודד עם בעיית קנה המידה</p>
   <div class="three">
     <div class="spec">{ic('phone', 120)}<div><b>דמוקרטיה דיגיטלית</b><span>מצביעים מכל מקום, על הרבה החלטות</span></div></div>
-    <div class="spec">{ic('chat', 120)}<div><b>דמוקרטיה דיונית</b><span>קבוצה קטנה דנה לעומק וממליצה</span></div></div>
-    <div class="spec hot">{ic('share', 120)}<div><b>דמוקרטיה נזילה</b><span>מעבירים את הקול למי שסומכים עליו</span></div></div>
+    <div class="spec">{ic('dice', 120)}<div><b>הגרלה</b><span>ועדה קטנה ומייצגת, גם ממיליונים</span></div></div>
+    <div class="spec">{ic('share', 120)}<div><b>דמוקרטיה נזילה</b><span>מעבירים את הקול למי שסומכים עליו</span></div></div>
+  </div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <h2>הגרלה: אז והיום</h2>
+  <div class="pics">
+    <figure>{img('kleroterion.jpg', 440)}<figcaption>קלרוטריון: מכונת הגרלה מאבן, אתונה</figcaption></figure>
+    <figure>{racks_vis()}<figcaption>היום: אלגוריתם שמגריל ממיליונים</figcaption></figure>
   </div>
 </section>''')
 
 S(f'''<section class="slide light">
   <h2>דמוקרטיה נזילה</h2>
-  <p class="paper">אפשר להצביע לבד, ואפשר להעביר את הקול הלאה. ומי שקיבל, יכול להעביר שוב</p>
+  <p class="paper">כל אחד מצביע בעצמו, או מעביר את הקול למי שהוא סומך עליו. ומי שקיבל, יכול להעביר הלאה</p>
   <div style="margin-block:auto">{ld_vis()}</div>
+  <div class="note">{svg(120, 120, pirate_flag(66, 56, 44))}<p>מפלגת הפיראטים בגרמניה החליטה כך ב-{ltr('LiquidFeedback')}, מ-2010</p></div>
 </section>''')
 
-S(question('זה משפר את ההחלטות?'))
+S(f'''<section class="slide light">
+  <h2>מה עדיף?</h2>
+  <p class="paper">כולם מצביעים, או כולם מאצילים לאדם אחד?</p>
+  <div style="margin-block:auto">{leviathan(False)}</div>
+</section>''')
 
 S(f'''<section class="slide light">
-  <h2>לא תמיד: לוויתנים</h2>
+  <h2>לא תמיד עדיף להאציל: לוויתנים</h2>
   {paper_line(ltr('“Liquid Democracy: An Algorithmic Perspective” · Kahng, Mackenzie, Procaccia · AAAI 2018'))}
-  <div style="margin-block:auto">{leviathan_vis()}</div>
-  <p class="muted" style="font-size:32px">המחשה. המשפט במאמר: כשכל אחד מחליט לבד למי להאציל, אי אפשר להבטיח שיפור</p>
+  <div style="margin-block:auto">{leviathan(True)}</div>
+  <p class="muted" style="font-size:32px">המשפט במאמר: כשכל אחד מחליט לבד למי להאציל, אי אפשר להבטיח שיפור</p>
 </section>''')
 
 S(f'''<section class="slide light">
@@ -535,17 +701,19 @@ S(f'''<section class="slide light">
   <p class="paper">מאמר: {ltr('“Fair algorithms for selecting citizens’ assemblies”')}<br>{ltr('Flanigan, Gölz, Gupta, Hennig, Procaccia · Nature 2021')}</p>
   <div style="margin-block:auto">{nature_vis()}</div>
   <div class="three" style="margin-block:0">
-    <div class="spec hot"><b>ועדה מייצגת, וגם סיכוי שווה לכל אחד להיבחר</b></div>
+    <div class="spec"><b>ועדה מייצגת, וגם סיכוי שווה לכל אחד להיבחר</b></div>
     <div class="spec"><b>שימש לבחירת יותר מ-40 אסיפות אזרחים</b></div>
+    <div class="spec"><b>כך נבחרים גם מושבעים בבתי משפט</b></div>
   </div>
 </section>''')
 
-S(f'''<section class="slide accent middle">
-  {ic('coffee', 200, DK)}
-  <h1>הפסקה</h1>
+S(f'''<section class="slide dark middle">
+  {ic('atom', 200, OR, DK)}
+  <h1>מחקר במעבדה</h1>
+  <p class="big muted">אחרי הפסקה קצרה</p>
 </section>''')
 
-# ----- part B: comparisons and generalizations -----
+# ----- part B -----
 S(question('הגרלה או האצלה?', 'מה מייצג טוב יותר את כולם?'))
 
 S(f'''<section class="slide light">
@@ -556,35 +724,83 @@ S(f'''<section class="slide light">
 
 S(divider('השוואה', 'הגרלה או האצלה?',
           '“Lot or Proxy? Representation in Sortition and Liquid Democracy”',
-          'עם אייל בריימן ודוידה גרוסי · הוגש ל-' + ltr('AAMAS 2027')))
+          'עם אייל ברימן ודוידה גרוסי · הוגש ל-' + ltr('AAMAS 2027')))
 
 S(f'''<section class="slide light">
-  <p class="eyebrow">המודל</p>
+  <p class="eyebrow">המטרה</p>
+  <h2>להשוות בין הגרלה להאצלה</h2>
+  <div class="qs">
+    <div class="spec">{ic('scale', 100)}<div><b>מתי הגרלה עדיפה, ומתי האצלה?</b></div></div>
+    <div class="spec">{ic('help', 100)}<div><b>ולמה?</b></div></div>
+  </div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <p class="eyebrow">המתודולוגיה</p>
+  <h2>איך עונים על זה?</h2>
+  <div class="three">
+    <div class="spec">{ic('cube', 110)}<div><b>מודל</b><span>אנשים והחלטות כנקודות במרחב</span></div></div>
+    <div class="spec">{ic('file', 110)}<div><b>משפטים</b><span>על מקרים פשוטים, עם הוכחה</span></div></div>
+    <div class="spec">{ic('target', 110)}<div><b>סימולציות</b><span>על מקרים שקשה להוכיח</span></div></div>
+  </div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <p class="eyebrow">המודל, באינטואיציה</p>
   <h2>ועדה בהגרלה, או ועדה בהאצלה?</h2>
   <p class="paper">ובודקים כמה ההחלטה שלה קרובה למה שכולם היו מחליטים</p>
   <div style="margin-block:auto">{setting_vis()}</div>
 </section>''')
 
 S(f'''<section class="slide light">
-  <p class="eyebrow">התוצאה</p>
-  <h2>מה מדויק יותר?</h2>
-  <p class="paper">האצלה בוחרת נציגים מתוך הקבוצות שבאוכלוסייה</p>
-  <div style="margin-block:auto">{findings_vis()}</div>
+  <p class="eyebrow">המודל, פורמלית (בקטנה)</p>
+  <h2>ככה זה נראה במאמר</h2>
+  <div class="formal">
+    <p><b>אוכלוסייה:</b> {ltr('n')} אנשים, לכל אחד מיקום {ltr('x<sub>i</sub> ∈ [0,1]')}</p>
+    <p><b>דמוקרטיה ישירה:</b> {ltr('Out<sub>DD</sub> = (1/n) Σ<sub>i</sub> x<sub>i</sub>')}</p>
+    <p><b>הגרלה:</b> ועדה אקראית {ltr('C')} בגודל {ltr('k')}, לכל חבר משקל 1</p>
+    <p><b>האצלה:</b> {ltr('i')} מאציל ל-{ltr('j')} בהסתברות {ltr('∝ 1 / |x<sub>i</sub> − x<sub>j</sub>|')}</p>
+    <p><b>השתתפות:</b> מי שקיבל יותר קולות מצטרף לוועדה בסבירות גבוהה יותר</p>
+    <p><b>תוצאה:</b> {ltr('Out = Σ<sub>i∈C</sub> w(i)·x<sub>i</sub> / Σ<sub>i∈C</sub> w(i)')}</p>
+    <p><b>איכות:</b> {ltr('MSE = E[(Out − Out<sub>DD</sub>)<sup>2</sup>]')}</p>
+  </div>
 </section>''')
 
 S(f'''<section class="slide light">
-  <p class="eyebrow">המתודולוגיה</p>
-  <h2>איך יודעים את זה?</h2>
+  <p class="eyebrow">תיאוריה</p>
+  <h2>בממוצע, שתיהן מדויקות</h2>
   <div class="three">
-    <div class="spec">{ic('cube', 110)}<div><b>מודל</b><span>אנשים והחלטות כנקודות במרחב</span></div></div>
-    <div class="spec hot">{ic('file', 110)}<div><b>משפטים</b><span>על מקרים פשוטים, עם הוכחה</span></div></div>
-    <div class="spec">{ic('target', 110)}<div><b>סימולציות</b><span>על מקרים שקשה להוכיח</span></div></div>
+    <div class="spec">{ic('dice', 110)}<div><b>הגרלה</b><span>תמיד מדויקת בממוצע</span></div></div>
+    <div class="spec">{ic('share', 110)}<div><b>האצלה</b><span>מדויקת בממוצע כשהאוכלוסייה סימטרית</span></div></div>
   </div>
+  <p class="muted">אז ההבדל הוא בכמה התוצאה קופצת מסביב לממוצע</p>
+</section>''')
+
+S(f'''<section class="slide light">
+  <p class="eyebrow">תיאוריה</p>
+  <h2>גודל הוועדה הופך את התמונה</h2>
+  <p class="paper">כשכל אחד מאציל לשותף קרוב: הסף הוא בערך {ltr('√(2n)')}. למשל, ב-10,000 אנשים: בערך 141</p>
+  <div style="margin-block:auto">{size_vis()}</div>
+  <div>{committee_rows()}</div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <p class="eyebrow">סימולציות</p>
+  <h2>100 אנשים על קו, 1,000 הגרלות לכל נקודה</h2>
+  <p class="paper">משמאל לימין: השגיאה של כל שיטה · הפער ביניהן · כמה קולות הלכו לאיבוד</p>
+  <div style="margin-block:auto;align-self:center;direction:ltr">{img('lp-sim.png', 520, 'style="height:520px;background:#fff;border-radius:12px"')}</div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <p class="eyebrow">סימולציות</p>
+  <h2>גם הגאומטריה משנה</h2>
+  <p class="paper">האצלה בוחרת נציגים מתוך הקבוצות שבאוכלוסייה</p>
+  <div style="margin-block:auto">{clusters_vis()}</div>
 </section>''')
 
 S(divider('הכללה', 'להגריל מתוך הנציגים',
           '“Sampled Panels of Delegates in Liquid Democracy”',
-          'עם יואל ואן דר בום ואייל בריימן · בהכנה'))
+          'עם יואל ואן דר בום ואייל ברימן · בהכנה'))
 
 S(f'''<section class="slide light">
   <p class="eyebrow">הבעיה</p>
@@ -608,38 +824,70 @@ S('''<section class="slide light middle">
   <p class="big" style="font-weight:800">בכל גודל אוכלוסייה</p>
 </section>''')
 
-# ----- AI -----
-S(question(f'ומה אם הנציג הוא {ltr("AI")}?'))
+S(f'''<section class="slide light middle">
+  <p class="eyebrow">מה רוצים לשמור</p>
+  <div>{keep_vis()}</div>
+  <p class="big">בממוצע: לכל אחד אותו משקל, גם אחרי ההגרלה</p>
+</section>''')
+
+S('''<section class="slide light">
+  <p class="eyebrow">שני כפתורים</p>
+  <h2>גודל הוועדה, ומה התמיכה קונה</h2>
+  <p class="paper">דוגמה: נציג אחד של 5 אנשים (צודק ב-80%), ועשרה נציגים של אדם אחד (צודקים ב-60%)</p>
+  <div class="interactive knobs" dir="ltr">
+    <div class="kcol">
+      <p class="kacc" dir="rtl">דיוק: <b id="kacc"></b></p>
+      <svg id="kmap" viewBox="0 0 820 560" width="640" height="437"></svg>
+    </div>
+    <div class="kcol" dir="rtl">
+      <div class="klab">גודל הוועדה <b id="kbv"></b> <span class="keys"><i>1</i>◀ ▶<i>2</i></span></div>
+      <input type="range" id="kb" min="1" max="11" step="1" value="5" dir="ltr">
+      <div class="klab">התמיכה קונה סיכוי (0) או משקל (1) <b id="ksv"></b> <span class="keys"><i>3</i>◀ ▶<i>4</i></span></div>
+      <input type="range" id="ks" min="0" max="1" step="0.05" value="0.5" dir="ltr">
+      <div class="khint" dir="ltr"><span dir="rtl">0: נציגים גדולים מוגרלים יותר</span><span dir="rtl">1: הקולות שלהם שווים יותר</span></div>
+      <svg id="kbars" viewBox="0 0 700 270" width="700" height="270"></svg>
+    </div>
+  </div>
+</section>''')
 
 S(f'''<section class="slide light">
-  <h2>להאציל לסוכן {ltr('AI')}</h2>
+  <p class="eyebrow">מה מראים</p>
+  <h2>הוגן בממוצע; אין הגדרה שתמיד מנצחת</h2>
+  <div class="cards">
+    <div class="card top">{keep_vis()}<p class="ctitle">נשמר, בממוצע</p></div>
+    <div class="card top">{best_vis()}<p class="ctitle">ההגדרה הטובה תלויה באוכלוסייה</p></div>
+  </div>
+</section>''')
+
+# ----- AI -----
+S(question('<span style="font-size:96px">ומה אם הנציג הוא בינה מלאכותית?</span>'))
+
+S(f'''<section class="slide light">
+  <h2>להאציל לסוכן בינה מלאכותית</h2>
   {paper_line(ltr('“AI and Computational Social Choice” · Talmon, Briman') + ' · פרק בספר, החומר לקריאה')}
   <div class="three">
     <div class="spec">{ic('bot', 110)}<div><b>האצלה עדינה</b><span>לא "הכול לאחד", אלא לפי נושא, תנאים ומצב</span></div></div>
-    <div class="spec hot">{ic('user', 110)}<div><b>סוכן שמכיר אותי</b><span>מצביע בשמי</span></div></div>
+    <div class="spec">{ic('user', 110)}<div><b>סוכן שמכיר אותי</b><span>מצביע בשמי</span></div></div>
   </div>
 </section>''')
 
 S(f'''<section class="slide light">
-  <h2>אבל אם כולם שואלים את אותו מודל?</h2>
-  <p class="paper">חוזרים לקונדורסה: המשפט מניח שכל אחד מחליט לבד · המחשה: המודל צודק ב-70%, אדם לבד ב-60%</p>
-  <div style="margin-block:auto;align-self:center">{corr_vis()}</div>
-  <p class="muted" style="font-size:32px">עבודה בהכנה: {ltr('“LLM Voting: Accuracy and Correlation”')}</p>
+  <h2>מה עדיף?</h2>
+  <p class="paper">101 מושבעים. מימין כל אחד חושב לבד, משמאל כולם שואלים את אותו בוט (שצודק ב-70%)</p>
+  <div style="margin-block:auto">{jury_q(('crowd', 'כל אחד 60%', 'חושבים לבד'), ('crowd', 'בוט: 70%', 'כולם מעתיקים מהבוט'))}</div>
 </section>''')
 
-# ----- open questions -----
 S(f'''<section class="slide light">
-  {hd('שאלות פתוחות', 'help')}
-  <div class="qs">
-    <div class="spec">{ic('bot', 110)}<div><b>הייתם נותנים לבוט להצביע בשבילכם?</b><span>על מה כן, ועל מה לא?</span></div></div>
-    <div class="spec">{ic('home', 110)}<div><b>ועד בית אלגוריתמי?</b></div></div>
-    <div class="spec">{ic('gavel', 110)}<div><b>שופט אוטומטי?</b></div></div>
-  </div>
+  <h2>מה עדיף?</h2>
+  <p class="paper">המשפט של קונדורסה מניח שכל אחד מחליט לבד · עבודה בהכנה: {ltr('“LLM Voting: Accuracy and Correlation”')}</p>
+  <div style="margin-block:auto">{jury_q(('crowd', 'כל אחד 60%', 'חושבים לבד'), ('crowd', 'בוט: 70%', 'כולם מעתיקים מהבוט'),
+                                     (f'הרוב צודק ב-{round(100 * maj(101, .6))}%', 'צודקים ב-70%', 'right'))}</div>
 </section>''')
 
 S(f'''<section class="slide light">
   <h2>מה מאזנים?</h2>
-  <div style="margin-block:auto;align-self:center">{tradeoff_vis()}</div>
+  <div style="align-self:center">{tradeoff_vis()}</div>
+  <div class="teasers"><span>הייתם נותנים לבוט להצביע בשבילכם?</span><span>ועד בית אלגוריתמי?</span><span>שופט אוטומטי?</span></div>
 </section>''')
 
 S(f'''<section class="slide light">
@@ -647,14 +895,203 @@ S(f'''<section class="slide light">
   <div class="labs">
     <div class="spec">{ic('link', 80)}<div><b>מחויבות של מאצילים</b><span>כמה זמן כדאי להישאר עם אותו נציג?</span></div></div>
     <div class="spec">{ic('share', 80)}<div><b>האצלה לפי נושאים</b><span>לכמה תחומים כדאי לחלק?</span></div></div>
-    <div class="spec">{ic('bot', 80)}<div><b>השפעה של {ltr('AI')} על בחירות</b><span>כמה פתקים סינתטיים משנים תוצאה?</span></div></div>
+    <div class="spec">{ic('bot', 80)}<div><b>השפעה של בינה מלאכותית על בחירות</b><span>כמה פתקים סינתטיים משנים תוצאה?</span></div></div>
     <div class="spec">{ic('cube', 80)}<div><b>מאמץ בהצבעה ב-{ltr('DAO')}</b><span>כמה מאמץ שווה להשקיע?</span></div></div>
-    <div class="spec">{ic('users', 80)}<div><b>שליטה משותפת ב-{ltr('AI')}</b><span>איך קבוצה מנהלת סוכן משותף?</span></div></div>
+    <div class="spec">{ic('users', 80)}<div><b>שליטה משותפת בבינה מלאכותית</b><span>איך קבוצה מנהלת סוכן משותף?</span></div></div>
     <div class="spec">{ic('chat', 80)}<div><b>קודם דיון, אחר כך האצלה</b><span>לומדים מהדיון מי מבין</span></div></div>
   </div>
 </section>''')
 
+S('''<section class="slide light">
+  <h2>קרדיטים לתמונות</h2>
+  <div class="credits" dir="ltr">
+    <p>Declaration of Independence; Declaration of the Rights of Man (Le Barbier); Pericles' Funeral Oration (Philipp Foltz, 1852); flag of Greece: public domain, Wikimedia Commons</p>
+    <p>Parthenon: Steve Swayne, CC BY-SA 2.0 · Kleroterion, Ancient Agora Museum: Marsyas, CC BY-SA · Knesset: Beny Shlevich, CC BY-SA 3.0 · Cow: Keith Weller/USDA, public domain</p>
+  </div>
+</section>''')
+
 slides.append(TITLE)
+
+EXTRA_CSS += '''
+.pics { display: flex; gap: 48px; justify-content: center; align-items: flex-end; margin-block: auto; }
+.pics img { border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
+figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+figcaption { font-size: 28px; color: var(--gray); }
+.accent figcaption { color: var(--dark); }
+.row2 { display: flex; gap: 64px; align-items: center; justify-content: center; margin-block: auto; }
+.row2 img { border-radius: 10px; }
+.note { display: flex; align-items: center; gap: 24px; font-size: 32px; color: var(--gray); }
+.note p { margin: 0; }
+.formal { margin-block: auto; display: flex; flex-direction: column; gap: 22px; font-size: 38px; line-height: 1.4; }
+.formal p { margin: 0; }
+.formal b { color: var(--orange); }
+.formal bdi { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-style: italic; }
+.teasers { display: flex; gap: 28px; justify-content: center; }
+.teasers span { font-size: 34px; font-weight: 700; background: var(--card); border: 1px solid var(--gray-light);
+  border-radius: 40px; padding: 16px 34px; }
+.credits { font-size: 28px; color: var(--gray); line-height: 1.5; margin-block: auto; text-align: left; }
+.crowdbox { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 560px; }
+#qr { background: #fff; padding: 18px; border-radius: 16px; }
+#qr svg { width: 380px; height: 380px; display: block; }
+.crowdurl { font-size: 34px; font-weight: 700; margin: 0; }
+.crowdn { font-size: 40px; margin: 0; }
+.crowdn b { color: var(--orange); }
+.reveal { visibility: hidden; font-size: 44px; text-align: center; }
+.reveal.on { visibility: visible; }
+.reveal p { margin: 6px 0; }
+.reveal .truth b { color: var(--orange); }
+.keyhint { position: absolute; bottom: 40px; left: 128px; font-size: 26px; color: var(--gray); display: flex; gap: 8px; align-items: center; }
+.keyhint i, .keys i { font-style: normal; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--gray-light);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 24px; color: var(--dark); }
+.knobs { display: flex; gap: 56px; align-items: flex-start; margin-block: auto; }
+.kcol { display: flex; flex-direction: column; gap: 8px; }
+.klab { font-size: 34px; font-weight: 700; display: flex; align-items: center; gap: 14px; }
+.klab b { color: var(--orange); }
+.keys { margin-right: auto; font-size: 26px; font-weight: 700; color: var(--gray); display: flex; align-items: center; gap: 6px; direction: ltr; }
+.knobs input[type=range] { width: 700px; height: 36px; accent-color: var(--orange); cursor: pointer; }
+.khint { display: flex; justify-content: space-between; width: 700px; font-size: 24px; color: var(--gray); margin-top: -4px; }
+.kacc { font-size: 48px; font-weight: 700; margin: 0; }
+.kacc b { color: var(--orange); }
+#kmap { cursor: crosshair; }
+.cards { display: flex; gap: 48px; margin-block: auto; }
+.card { flex: 1; background: var(--card); border: 1px solid var(--gray-light); border-radius: 16px; padding: 36px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.card svg { width: 100%; height: auto; }
+.ctitle { font-size: 40px !important; font-weight: 800; text-align: center; margin: 0; }
+'''
+
+
+SCRIPT = '''<script src="qrcode.js"></script>
+<script>
+// ---- live wisdom-of-crowds guess: phones post to talmonlab /crowd/, the slide shows count, median and mean ----
+(function () {
+  const API = 'https://talmonlab.bgu.ac.il/crowd/';
+  const slide = document.getElementById('crowd');
+  const d = new Date(), day = '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  let suffix = '';
+  try { suffix = localStorage.getItem('crowd-suffix-' + day) || ''; } catch (e) {}
+  let round = 'de' + day + suffix;
+  const fmt = (x) => (Math.round(x * 10) / 10).toLocaleString('en-US');
+  function drawQR() {
+    const q = qrcode(0, 'M'); q.addData(API + '?r=' + round); q.make();
+    document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+  }
+  async function poll() {
+    if (!slide.classList.contains('active')) return;
+    try {
+      const r = await fetch(API + 'api/stats?r=' + round, { cache: 'no-store' });
+      const s = await r.json();
+      document.getElementById('cn').textContent = s.n || 0;
+      document.getElementById('cmed').textContent = s.n ? fmt(s.median) : '–';
+      document.getElementById('cmean').textContent = s.n ? fmt(s.mean) : '–';
+    } catch (e) { document.getElementById('cn').textContent = '–'; }
+  }
+  document.addEventListener('keydown', (e) => {
+    if (!slide.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '1') { document.getElementById('reveal').classList.toggle('on'); poll(); }
+    else if (e.key === '2') {
+      suffix = '-' + Date.now().toString(36);
+      try { localStorage.setItem('crowd-suffix-' + day, suffix); } catch (err) {}
+      round = 'de' + day + suffix; drawQR();
+      document.getElementById('reveal').classList.remove('on'); poll();
+    }
+  });
+  drawQR(); poll(); setInterval(poll, 2000);
+})();
+
+// ---- two knobs (Sampled Panels): ported from the Rome deck ----
+(function () {
+  const W = 5, m = 10, g = 11, p = 0.8, q = 0.6;
+  const OR = '#F7941D', GR = '#5F6368', DK = '#26282C';
+  const psi = (x) => (x > 1e-9 ? 1 : x < -1e-9 ? 0 : 0.5);
+  const binom = (a, c) => { let r = 1; for (let i = 1; i <= c; i++) r = r * (a - c + i) / i; return r; };
+  function incl(b, k) {
+    if (k >= g) return [1, 1];
+    const u = Math.pow(W, 1 - b);
+    return (k - 1) * u <= m ? [k * u / (u + m), k / (u + m)] : [1, (k - 1) / m];
+  }
+  function C(l, r) {
+    let t = 0;
+    for (let j = 0; j <= l; j++)
+      t += binom(l, j) * Math.pow(q, j) * Math.pow(1 - q, l - j) * (p * psi(r + 2 * j - l) + (1 - p) * psi(-r + 2 * j - l));
+    return t;
+  }
+  function M(k) {
+    let t = 0;
+    for (let j = 0; j <= k; j++) t += binom(k, j) * Math.pow(q, j) * Math.pow(1 - q, k - j) * psi(2 * j - k);
+    return t;
+  }
+  function acc(b, k) {
+    if (k >= g) return C(m, W);
+    const [pH, pL] = incl(b, k), r = W * pL / pH;
+    return pH * C(k - 1, r) + (1 - pH) * M(k);
+  }
+  const kb = document.getElementById('kb'), ks = document.getElementById('ks');
+  const bars = document.getElementById('kbars'), map = document.getElementById('kmap');
+  const X0 = 130, X1 = 800, Y0 = 470, Y1 = 30, LO = 0.6, HI = 0.85, NX = 201;
+  const X = (t) => X0 + t * (X1 - X0), Y = (v) => Y0 - (v - LO) / (HI - LO) * (Y0 - Y1);
+  const heb = (s) => /[\\u0590-\\u05ff]/.test(s);
+  const T = (x, y, s, size, fill, anchor, weight) => {
+    let a = anchor || 'middle', ex = '';
+    if (heb(String(s))) { ex = ' direction="rtl"'; a = a === 'start' ? 'end' : a === 'end' ? 'start' : a; }
+    return `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${a}" font-weight="${weight || 400}" font-family="Heebo, Arial, sans-serif"${ex}>${s}</text>`;
+  };
+  let h = `<line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="${DK}" stroke-width="3"/>`;
+  h += `<line x1="${X0}" y1="${Y0}" x2="${X0}" y2="${Y1}" stroke="${DK}" stroke-width="3"/>`;
+  for (const v of [0.6, 0.7, 0.8]) h += T(X0 - 14, Y(v) + 10, Math.round(100 * v) + '%', 28, GR, 'end');
+  const ld = acc(0, g);
+  h += `<line x1="${X0}" y1="${Y(ld)}" x2="${X1}" y2="${Y(ld)}" stroke="${GR}" stroke-width="3" stroke-dasharray="10 8"/>`;
+  h += T(X1, Y(ld) - 12, 'כולם מצביעים', 26, GR, 'end');
+  h += T(X0, Y0 + 40, '0', 30, GR) + T(X1, Y0 + 40, '1', 30, GR) + T((X0 + X1) / 2, Y0 + 80, 'התמיכה קונה סיכוי (0) או משקל (1)', 32, GR, 'middle', 700);
+  h += '<polyline id="kline" fill="none" stroke="' + OR + '" stroke-width="6" stroke-linejoin="round"/>';
+  h += '<g id="kstar"></g><circle id="kdot" r="16" fill="' + DK + '"/>';
+  map.innerHTML = h;
+  const dot = map.querySelector('#kdot'), line = map.querySelector('#kline'), star = map.querySelector('#kstar');
+  let lastK = -1;
+  function drawLine(k) {
+    const vs = [...Array(NX).keys()].map(i => acc(i / (NX - 1), k));
+    line.setAttribute('points', vs.map((v, i) => `${X(i / (NX - 1)).toFixed(1)},${Y(v).toFixed(1)}`).join(' '));
+    const hi = Math.max(...vs), lo = Math.min(...vs), bi = vs.indexOf(hi);
+    star.innerHTML = hi - lo < 1e-9 ? '' : T(X(bi / (NX - 1)), Y(hi) - 14, '★', 44, OR, 'middle', 700);
+  }
+  function update() {
+    const k = parseFloat(kb.value), s = parseFloat(ks.value);
+    document.getElementById('kbv').textContent = k >= g ? g + ' (כולם)' : String(k);
+    document.getElementById('ksv').textContent = s.toFixed(2);
+    const pi = incl(s, k), e = [W / pi[0] * pi[1], 1];
+    let out = '';
+    const unit = 30, base = 190;
+    [['הנציג הגדול', OR], ['כל נציג קטן', GR]].forEach(([name, col], i) => {
+      const x = 400 - i * 260, hh = e[i] * unit;
+      out += `<rect x="${x}" y="${base - hh}" width="140" height="${hh}" rx="8" fill="${col}"/>`;
+      out += T(x + 70, base - hh - 12, e[i].toFixed(1), 28, DK, 'middle', 700);
+      out += T(x + 70, base + 34, Math.round(100 * pi[i]) + '%', 26, GR);
+      out += T(x + 70, base + 66, name, 26, GR);
+    });
+    out += T(700, 24, 'עמודה: המשקל כשמוגרל', 26, GR, 'end') + T(700, 58, '%: הסיכוי להיות מוגרל', 26, GR, 'end');
+    bars.innerHTML = out;
+    document.getElementById('kacc').textContent = (100 * acc(s, k)).toFixed(1) + '%';
+    if (k !== lastK) { drawLine(k); lastK = k; }
+    dot.setAttribute('cx', X(s));
+    dot.setAttribute('cy', Y(acc(s, k)));
+  }
+  kb.addEventListener('input', update); ks.addEventListener('input', update);
+  [kb, ks].forEach(el => el.addEventListener('change', () => el.blur()));
+  map.addEventListener('click', (ev) => {
+    const r = map.getBoundingClientRect(), sx = (ev.clientX - r.left) / r.width * 820, sy = (ev.clientY - r.top) / r.height * 560;
+    if (sx < X0 || sx > X1 || sy < Y1 || sy > Y0) return;
+    ks.value = ((sx - X0) / (X1 - X0)).toFixed(2);
+    update();
+  });
+  const slide = kb.closest('.slide');
+  document.addEventListener('keydown', (e) => {
+    if (!slide.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const step = (el, d) => { el.value = (parseFloat(el.value) + d * parseFloat(el.step)).toString(); update(); };
+    if (e.key === '1') step(kb, -1); else if (e.key === '2') step(kb, 1);
+    else if (e.key === '3') step(ks, -1); else if (e.key === '4') step(ks, 1);
+  });
+  update();
+})();
+</script>'''
 
 html = '''<!doctype html>
 <html lang="he" dir="rtl">
@@ -673,6 +1110,7 @@ html = '''<!doctype html>
 ''' + '\n'.join(f'<!-- {k+1} -->{s}' for k, s in enumerate(slides)) + '''
 </div>
 <script src="../assets/deck.js"></script>
+''' + SCRIPT + '''
 </body>
 </html>
 '''
