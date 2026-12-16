@@ -937,14 +937,6 @@ S(f'''<section class="slide light">
 </section>''')
 
 S(f'''<section class="slide light">
-  <h2>הגרלה: אז והיום</h2>
-  <div class="pics">
-    <figure>{img('kleroterion.jpg', 440)}<figcaption>קלרוטריון: מכונת הגרלה מאבן, אתונה <small>· Marsyas, CC BY-SA</small></figcaption></figure>
-    <figure>{img('supercomputer.jpg', 440)}<figcaption>היום: מחשב שמגריל ממיליונים</figcaption></figure>
-  </div>
-</section>''')
-
-S(f'''<section class="slide light">
   <h2>דמוקרטיה נזילה</h2>
   <p class="paper">כל אחד מצביע בעצמו, או מעביר את הקול למי שהוא סומך עליו. ומי שקיבל, יכול להעביר הלאה</p>
   <div style="margin-block:auto">{ld_vis()}</div>
@@ -981,6 +973,14 @@ S(f'''<section class="slide light">
     <div class="spec"><b>ועדה מייצגת</b><span>וסיכוי שווה לכל אחד</span></div>
     <div class="spec"><b>משמש לאסיפות אזרחים</b><span>ממיליונים, מאות נבחרים</span></div>
     <div class="spec"><b>וגם מושבעים</b><span>בבתי משפט</span></div>
+  </div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <h2>הגרלה: אז והיום</h2>
+  <div class="pics">
+    <figure>{img('kleroterion.jpg', 440)}<figcaption>קלרוטריון: מכונת הגרלה מאבן, אתונה <small>· Marsyas, CC BY-SA</small></figcaption></figure>
+    <figure>{img('supercomputer.jpg', 440)}<figcaption>היום: מחשב שמגריל ממיליונים</figcaption></figure>
   </div>
 </section>''')
 
@@ -1174,6 +1174,7 @@ S(f'''<section class="slide light">
     <div class="spec">{ic('chat', 80)}<div><b>קודם דיון, אחר כך האצלה</b><span>לומדים מהדיון מי מבין</span></div></div>
   </div>
 </section>''')
+
 
 
 slides.append(TITLE)
