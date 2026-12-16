@@ -150,7 +150,7 @@ figcaption { font-size: 28px; color: var(--gray); }
 
     </div>
   </div>
-  <p class="keyhint"><i>1</i> עוד ניחוש, ובסוף התשובה · <i>2</i> סבב חדש</p>
+  <p class="keyhint"><i>1</i> התשובה, ואז עוד ניחוש בכל לחיצה · <i>2</i> סבב חדש</p>
 </section>
 <!-- 6 --><section class="slide light">
   <h2>בדיוק כמו השור של גלטון</h2>
@@ -525,7 +525,7 @@ document.querySelectorAll('.tex').forEach(el => {
     sh.forEach((v, k) => {
       const b = Math.round(X(v) / 22); bins[b] = (bins[b] || 0) + 1;
       const y = Math.max(yb - 14 - (bins[b] - 1) * 24, 70);
-      const last = k === shown - 1 && !truth;
+      const last = k === shown - 1;
       o += `<circle cx="${b * 22}" cy="${y}" r="${last ? 13 : 10}" fill="${last ? '#F7941D' : '#9AA0A6'}" stroke="${last ? '#26282C' : 'none'}" stroke-width="2"/>`;
       if (last) o += T(b * 22, y - 24, v, 30, '#26282C', 800);
     });
@@ -548,15 +548,15 @@ document.querySelectorAll('.tex').forEach(el => {
   async function fetchVals() {
     try { vals = (await (await fetch(API + 'api/values?r=' + round, { cache: 'no-store' })).json()).values || vals; } catch (e) {}
   }
-  // key 1: one more guess appears; after the last one, the answer. key 2: new round.
+  // key 1: first the true answer on an empty axis, then one more guess per press. key 2: new round.
   document.addEventListener('keydown', async (e) => {
     if (!slide.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '1') {
-      if (stage === 2) return;
       await fetchVals();
       slide.classList.add('revealed');
-      if (shown < vals.length) { shown++; stage = 1; render(vals, shown, false); }
-      else if (stage === 1 || !vals.length) { stage = 2; render(vals, shown, true); }
+      if (stage === 0) stage = 1;                       // first press: empty axis with the true answer
+      else if (shown < vals.length) shown++;            // then one more guess per press
+      render(vals, shown, true);
     } else if (e.key === '2') {
       suffix = '-' + Date.now().toString(36);
       try { localStorage.setItem('crowd-suffix-' + day, suffix); } catch (err) {}
