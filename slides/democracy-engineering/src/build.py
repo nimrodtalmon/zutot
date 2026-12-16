@@ -500,23 +500,22 @@ def best_vis():
 
 
 def tradeoff_vis():
-    W, H = 1600, 820
-    A, B, C = (800, 140), (380, 470), (1220, 470)
+    W, H = 1600, 700
+    A, B, C = (800, 200), (380, 500), (1220, 500)
     o = (f'<polygon points="{A[0]},{A[1]} {B[0]},{B[1]} {C[0]},{C[1]}" fill="{PALE}" stroke="{OR}" '
          f'stroke-width="6" stroke-linejoin="round"/>')
     for (x, y), icon in ((A, 'target'), (B, 'hand'), (C, 'users')):
         o += f'<circle cx="{x}" cy="{y}" r="62" fill="{OR}"/>'
         o += (f'<g transform="translate({x - 30} {y - 30}) scale(2.5)" fill="none" stroke="#fff" stroke-width="1.8" '
               f'stroke-linecap="round" stroke-linejoin="round">{ICONS[icon]}</g>')
-    o += text(A[0], A[1] - 84, 'דיוק', 46, DK, weight=800)
-    o += text(A[0] + 90, A[1] + 12, 'ואם הבינה המלאכותית צודקת ב-100%?', 32, GR, 'start', weight=700)
+    o += text(A[0], A[1] - 120, 'דיוק', 46, DK, weight=800)
+    o += text(A[0], A[1] - 76, 'ואם הבינה המלאכותית צודקת ב-100%?', 32, GR, weight=700)
+
     o += text(C[0], C[1] + 120, 'גיוון', 46, DK, weight=800)
     o += text(C[0], C[1] + 172, 'קורלציה והטיה: כמה להשתמש?', 32, GR, weight=700)
     o += text(B[0], B[1] + 120, 'שליטה', 46, DK, weight=800)
-    for k, q in enumerate(('בוט שמצביע בשבילי?', 'ועד בית אלגוריתמי?', 'שופט אוטומטי?')):
-        o += (f'<rect x="{B[0] - 210}" y="{B[1] + 150 + 62 * k}" width="420" height="50" rx="25" fill="{CARD}" stroke="{GL}" stroke-width="2"/>'
-              + text(B[0], B[1] + 185 + 62 * k, q, 30, DK, weight=700))
-    o += juror(800, 380, 60, None, DK) + text(890, 340, '?', 70, OR, weight=800)
+    o += text(B[0], B[1] + 172, 'מי מחליט בסוף: אנחנו או הבוט?', 32, GR, weight=700)
+    o += juror(800, 410, 60, None, DK) + text(890, 370, '?', 70, OR, weight=800)
     return svg(W, H, o)
 
 def paper_structure():
@@ -608,10 +607,26 @@ def leviathan(answer):
     return svg(W, H, o)
 
 
+def sym_vis():
+    """A symmetric population: everyone, the lottery and delegation agree on average."""
+    W, H = 1640, 360
+    x0, x1, y = 160, 1480, 110
+    X = lambda p: x0 + p * (x1 - x0)
+    o = f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" stroke="{GL}" stroke-width="6" stroke-linecap="round"/>'
+    for p in (0.08, 0.13, 0.18, 0.35, 0.65, 0.82, 0.87, 0.92):
+        o += f'<circle cx="{X(p):.0f}" cy="{y}" r="16" fill="{DK}"/>'
+    for lab, col, dy in (('כולם', DK, 70), ('הגרלה', GR, 140), ('האצלה', OR, 210)):
+        o += f'<polygon points="{X(.5) - 14:.0f},{y + dy - 26} {X(.5) + 14:.0f},{y + dy - 26} {X(.5):.0f},{y + dy - 48}" fill="{col}"/>'
+        o += text(X(.5), y + dy + 6, lab, 30, col, weight=800)
+    o += text(X(.5), y - 50, 'מראה', 30, GR, weight=700)
+    o += f'<line x1="{X(.5):.0f}" y1="{y - 36}" x2="{X(.5):.0f}" y2="{y + 20}" stroke="{GR}" stroke-width="3" stroke-dasharray="8 8"/>'
+    return svg(W, H, o)
+
+
 def bias_vis():
     """Why delegation can miss: a far, sparse group hands its votes to people closer in."""
-    W, H = 1640, 330
-    x0, x1, y = 160, 1480, 150
+    W, H = 1640, 360
+    x0, x1, y = 160, 1480, 110
     X = lambda p: x0 + p * (x1 - x0)
     o = f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" stroke="{GL}" stroke-width="6" stroke-linecap="round"/>'
     dense = [0.12, 0.15, 0.18, 0.21, 0.24, 0.27]
@@ -627,7 +642,7 @@ def bias_vis():
     xs = dense + [.7] + far
     dd = sum(xs) / len(xs)
     ld = (sum(dense) + 3 * .7) / (len(dense) + 3)
-    for p, lab, col, dy in ((dd, 'כולם', DK, 70), (ld, 'האצלה', OR, 120)):
+    for p, lab, col, dy in ((dd, 'כולם', DK, 70), (dd, 'הגרלה', GR, 140), (ld, 'האצלה', OR, 210)):
         o += f'<polygon points="{X(p) - 14:.0f},{y + dy - 26} {X(p) + 14:.0f},{y + dy - 26} {X(p):.0f},{y + dy - 48}" fill="{col}"/>'
         o += text(X(p), y + dy + 6, lab, 30, col, weight=800)
     o += text(X(.945), y + 60, 'רחוקים ומעטים', 28, GR, weight=700)
@@ -731,16 +746,14 @@ def bot_q(answer=None):
                 o += juror(cx - 300 + 60 * j, 230 + 60 * i, 26, None, DK)
         if side == 'bot':
             o += bot(cx, 90, 90)
-            for j in range(0, 11, 2):
-                o += f'<line x1="{cx}" y1="{150}" x2="{cx - 300 + 60 * j}" y2="{205}" stroke="{BLUE}" stroke-width="3" stroke-opacity=".6"/>'
-            o += text(cx, 560, 'כולם שואלים את הבוט', 40, DK, weight=800)
+            o += text(cx, 560, 'כל אחד יכול להשתמש בבוט שלו', 40, DK, weight=800)
         else:
             o += text(cx, 140, 'כל אחד צודק ב-60%', 40, GR, weight=700)
             o += text(cx, 560, 'כל אחד חושב לבד', 40, DK, weight=800)
     o += text(820, 380, 'או', 60, GR, weight=800)
     if answer:
         o += chip(1230, 615, f'הרוב צודק ב-{round(100 * maj(101, .6))}%', GREEN, '#fff', w=520, size=38)
-        o += chip(410, 615, 'צודקים כמו הבוט: 70%', GL, DK, w=520, size=38)
+        o += chip(410, 615, 'אם כולם עונים כמו הבוט: 70%', GL, DK, w=600, size=38)
     return svg(W, H, o)
 
 
@@ -766,15 +779,17 @@ def formal_side():
     lot = (xs[1] + xs[4] + xs[7]) / 3
     w = {2: 3, 5: 4, 8: 2}
     ld = sum(xs[i] * c for i, c in w.items()) / sum(w.values())
-    o = L(1, line(rows['all']) + text(x1, rows['all'] - 30, 'כולם', 28, GR, 'end', weight=700))
+    o = ('<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
+         f'<path d="M0 0 L10 5 L0 10 z" fill="{GR}"/></marker></defs>')
+    o += L(1, line(rows['all']) + text(x1, rows['all'] - 30, 'כולם', 28, GR, 'end', weight=700))
     o += L(2, marker(dd, rows['all'], DK, 'ישירה'))
     o += L(3, line(rows['lot'], chosen=(1, 4, 7)) + text(x1, rows['lot'] - 30, 'הגרלה', 28, GR, 'end', weight=700))
     arcs = [(0, 2), (1, 2), (3, 5), (4, 5), (6, 5), (7, 8)]
     body = line(rows['ld'], col=GR) + text(x1, rows['ld'] - 60, 'האצלה', 28, GR, 'end', weight=700)
     for a, b in arcs:
         xa, xb = X(xs[a]), X(xs[b])
-        body += (f'<path d="M{xa:.0f} {rows["ld"] - 14} Q {(xa + xb) / 2:.0f} {rows["ld"] - 60} {xb:.0f} {rows["ld"] - 16}" '
-                 f'fill="none" stroke="{GR}" stroke-width="3"/>')
+        body += (f'<path d="M{xa:.0f} {rows["ld"] - 14} Q {(xa + xb) / 2:.0f} {rows["ld"] - 75} {xb:.0f} {rows["ld"] - 16 - 5 * w[b]}" '
+                 f'fill="none" stroke="{GR}" stroke-width="3" marker-end="url(#ah)"/>')
     o += L(4, body)
     o += L(5, ''.join(f'<circle cx="{X(xs[i]):.0f}" cy="{rows["ld"]}" r="{12 + 5 * c}" fill="{OR}"/>'
                       + text(X(xs[i]), rows['ld'] + 9, str(c), 24, DK, weight=800) for i, c in w.items()))
@@ -807,6 +822,11 @@ S(f'''<section class="slide light">
 </section>''')
 
 # ----- part A -----
+S(f'''<section class="slide accent middle">
+  <h1 class="q" style="font-size:120px">למה בכלל דמוקרטיה?</h1>
+  <div class="pics">{img('us-declaration.jpg', 520)}{img('fr-declaration.jpg', 520)}</div>
+</section>''')
+
 S(f'''<section class="slide light">
   {hd('שלוש תשובות', 'help')}
   <div class="three">
@@ -816,22 +836,8 @@ S(f'''<section class="slide light">
   </div>
 </section>''')
 
-S(f'''<section class="slide accent middle">
-  <h1 class="q" style="font-size:120px">למה בכלל דמוקרטיה?</h1>
-  <div class="pics">{img('us-declaration.jpg', 520)}{img('fr-declaration.jpg', 520)}</div>
-</section>''')
-
-S(f'''<section class="slide light">
-  <h2>חוכמת ההמון: השור של גלטון</h2>
-  {paper_line(ltr('Galton, “Vox Populi”, Nature 1907') + ' · יריד בפלימות\', כמה ישקול השור אחרי שחיטה?')}
-  <div class="row2">
-    <figure>{img('cow.jpg', 520)}<figcaption>בתמונה: פרה אחרת</figcaption></figure>
-    <div>{galton_vis()}</div>
-  </div>
-</section>''')
-
 S(f'''<section class="slide light crowd" id="crowd">
-  <h2>ועכשיו אתם: כמה סוכריות בצנצנת?</h2>
+  <h2>ניסוי: כמה סוכריות בצנצנת?</h2>
   <div class="row2">
     {img('jar.svg', 700)}
     <div id="cplot" class="cplot"></div>
@@ -843,6 +849,15 @@ S(f'''<section class="slide light crowd" id="crowd">
     </div>
   </div>
   <p class="keyhint"><i>1</i> חשיפה, ואז התשובה · <i>2</i> סבב חדש</p>
+</section>''')
+
+S(f'''<section class="slide light">
+  <h2>בדיוק כמו השור של גלטון</h2>
+  {paper_line(ltr('Galton, “Vox Populi”, Nature 1907') + ' · יריד בפלימות\', כמה ישקול השור אחרי שחיטה?')}
+  <div class="row2">
+    <figure>{img('cow.jpg', 520)}<figcaption>בתמונה: פרה אחרת</figcaption></figure>
+    <div>{galton_vis()}</div>
+  </div>
 </section>''')
 
 S(f'''<section class="slide light">
@@ -983,7 +998,7 @@ S(f'''<section class="slide light">
 
 S(divider('השוואה', 'הגרלה או האצלה?',
           '“Lot or Proxy? Representation in Sortition and Liquid Democracy”',
-          'עם אייל ברימן ודוידה גרוסי · הוגש ל-' + ltr('AAMAS 2027')))
+          'עם איל ברימן ודוידה גרוסי · הוגש ל-' + ltr('AAMAS 2027')))
 
 S(f'''<section class="slide light">
   <p class="eyebrow">המטרה</p>
@@ -1020,7 +1035,7 @@ S(f'''<section class="slide light steps" id="formal">
       <p class="st" data-s="2"><b>דמוקרטיה ישירה:</b> {tex(r'\mathrm{Out}_{DD}=\tfrac{1}{n}\sum_i x_i')}</p>
       <p class="st" data-s="3"><b>הגרלה:</b> ועדה אקראית {tex('C')} בגודל {tex('k')}</p>
       <p class="st" data-s="4"><b>האצלה:</b> {tex('i')} מאציל ל-{tex('j')} בהסתברות {tex(r'\propto 1/|x_i-x_j|')}</p>
-      <p class="st" data-s="5"><b>השתתפות:</b> יותר קולות, יותר סיכוי להיבחר</p>
+      <p class="st" data-s="5"><b>השתתפות:</b> יותר קולות, יותר סיכוי להצביע</p>
       <p class="st" data-s="6"><b>תוצאה:</b> {tex(r'\mathrm{Out}=\sum_{i\in C}w_i x_i\big/\sum_{i\in C}w_i')}</p>
       <p class="st" data-s="7"><b>איכות:</b> {tex(r'\mathrm{MSE}=\mathbb{E}\big[(\mathrm{Out}-\mathrm{Out}_{DD})^2\big]')}</p>
     </div>
@@ -1030,12 +1045,15 @@ S(f'''<section class="slide light steps" id="formal">
 
 S(f'''<section class="slide light">
   <p class="eyebrow">תיאוריה</p>
-  <h2>בממוצע, שתיהן מדויקות</h2>
-  <div class="three">
-    <div class="spec"><b>הגרלה</b><span>תמיד מדויקת בממוצע</span></div>
-    <div class="spec"><b>האצלה</b><span>מדויקת בממוצע כשהאוכלוסייה סימטרית</span></div>
-  </div>
-  <p class="paper" style="margin-top:12px">בלי סימטריה, האצלה יכולה לפספס: קבוצה רחוקה ודלילה מעבירה את הקולות פנימה</p>
+  <h2>אוכלוסייה סימטרית: שתיהן מדויקות</h2>
+  <p class="paper">בממוצע (על פני הרבה הגרלות), גם הגרלה וגם האצלה פוגעות בדיוק במה שכולם היו מחליטים</p>
+  <div style="margin-block:auto">{sym_vis()}</div>
+</section>''')
+
+S(f'''<section class="slide light">
+  <p class="eyebrow">תיאוריה</p>
+  <h2>לא סימטרית: הגרלה בסדר, האצלה יכולה לפספס</h2>
+  <p class="paper">הגרלה תמיד מדויקת בממוצע. בהאצלה, קבוצה רחוקה ודלילה מעבירה את הקולות פנימה, והתוצאה זזה</p>
   <div style="margin-block:auto">{bias_vis()}</div>
 </section>''')
 
@@ -1057,13 +1075,13 @@ S(f'''<section class="slide light">
 S(f'''<section class="slide light">
   <p class="eyebrow">סימולציות · דו-ממד, שתי קהילות, 100 אנשים</p>
   <h2>ולא רק על קו</h2>
-  <p class="paper">גרף חברתי עם שתי קהילות; כאן הגרלה מדויקת יותר ברוב הגדלים, וחלק גדול מהקולות הולך לאיבוד במעגלי האצלה</p>
+  <p class="paper">גרף חברתי עם שתי קהילות; כאן הגרלה מדויקת יותר ברוב הגדלים</p>
   <div style="margin-block:auto;align-self:center">{sim2_vis()}</div>
 </section>''')
 
 S(divider('הכללה', 'להגריל מתוך הנציגים',
           '“Sampled Panels of Delegates in Liquid Democracy”',
-          'עם יואל ואן דר בום ואייל ברימן · בהכנה'))
+          'עם יואל ואן דר בום ואיל ברימן · בהכנה'))
 
 S(f'''<section class="slide light">
   <p class="eyebrow">הבעיה</p>
@@ -1107,8 +1125,11 @@ S(f'''<section class="slide light">
   <div class="interactive knob1">
     <div class="kpeople" dir="ltr">{knob_people()}</div>
     <div class="kctl">
-      <div class="klab">סיכוי <input type="range" id="ks" min="0" max="1" step="0.05" value="0.5" dir="rtl"> משקל <span class="keys">(<i>1</i> / <i>2</i>)</span></div>
+      <div class="kctl1">
+      <div class="klab">סיכוי <span class="keys"><i>2</i></span> <input type="range" id="ks" min="0" max="1" step="0.05" value="0.5" dir="rtl"> <span class="keys"><i>1</i></span> משקל</div>
       <p class="kacc">הוועדה צודקת ב-<b id="kacc"></b> <span class="kref">(אם כולם מצביעים: <b id="kref"></b>)</span></p>
+      </div>
+      <svg id="kplot" viewBox="0 0 520 260" style="width:440px;height:220px"></svg>
     </div>
   </div>
 </section>''')
@@ -1154,6 +1175,7 @@ S(f'''<section class="slide light">
   </div>
 </section>''')
 
+
 slides.append(TITLE)
 
 EXTRA_CSS += '''
@@ -1169,8 +1191,9 @@ figcaption small { font-size: 18px; color: var(--gray); }
 .crowd.revealed .cplot { display: block; }
 .crowd.revealed .crowdbox { display: none; }
 .knob1 { display: flex; flex-direction: column; gap: 24px; margin-block: auto; align-items: center; }
-.kpeople svg { width: 1600px; height: auto; }
-.kctl { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.kpeople svg { width: 1300px; height: auto; }
+.kctl { display: flex; align-items: center; gap: 60px; }
+.kctl1 { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .knob1 input[type=range] { width: 620px; height: 36px; accent-color: var(--orange); cursor: pointer; }
 .kref { font-size: 32px; color: var(--gray); font-weight: 400; }
 
@@ -1258,7 +1281,7 @@ document.querySelectorAll('.tex').forEach(el => {
 
 // ---- live wisdom-of-crowds guess: count while voting; key 1 plays the guesses onto an axis, then shows the answer ----
 (function () {
-  const API = 'https://talmonlab.bgu.ac.il/crowd/';
+  const API = 'https://talmonlab.bgu.ac.il/crowd/';  // polled every second
   const TRUTH = 287;
   const slide = document.getElementById('crowd');
   const plot = document.getElementById('cplot');
@@ -1330,7 +1353,7 @@ document.querySelectorAll('.tex').forEach(el => {
       slide.classList.remove('revealed'); plot.innerHTML = ''; poll();
     }
   });
-  drawQR(); poll(); setInterval(poll, 2000);
+  drawQR(); poll(); setInterval(poll, 1000);
 })();
 
 // ---- one knob (Sampled Panels): committee of 5 from one delegate of 5 (right 80%) and ten of 1 (right 60%) ----
@@ -1363,13 +1386,28 @@ document.querySelectorAll('.tex').forEach(el => {
     slide.querySelectorAll('.kw0').forEach(e => e.textContent = 'משקל ' + wt[0].toFixed(1));
     document.getElementById('kacc').textContent = (100 * acc(s, K)).toFixed(1) + '%';
     document.getElementById('kref').textContent = (100 * C(m, W)).toFixed(1) + '%';
+    plot(s);
+  }
+  // small chart: accuracy along the knob (chance on the right, weight on the left, like the slider)
+  const curve = [];
+  for (let i = 0; i <= 100; i++) curve.push([i / 100, acc(i / 100, K)]);
+  const lo = Math.min(...curve.map(c => c[1])) - 0.01, hi = Math.max(...curve.map(c => c[1])) + 0.01;
+  const PX = (b) => 480 - b * 440, PY = (a) => 200 - (a - lo) / (hi - lo) * 170;
+  function plot(b) {
+    let o = '<line x1="40" y1="205" x2="480" y2="205" stroke="#26282C" stroke-width="2"/>';
+    o += '<polyline fill="none" stroke="#F7941D" stroke-width="5" stroke-linejoin="round" points="' + curve.map(c => PX(c[0]).toFixed(1) + ',' + PY(c[1]).toFixed(1)).join(' ') + '"/>';
+    o += '<circle cx="' + PX(b) + '" cy="' + PY(acc(b, K)) + '" r="11" fill="#26282C"/>';
+    o += '<text x="480" y="238" font-size="24" font-weight="700" fill="#5F6368" text-anchor="middle">סיכוי</text>';
+    o += '<text x="40" y="238" font-size="24" font-weight="700" fill="#5F6368" text-anchor="middle">משקל</text>';
+    o += '<text x="260" y="238" font-size="24" font-weight="700" fill="#5F6368" text-anchor="middle" direction="rtl">דיוק הוועדה</text>';
+    document.getElementById('kplot').innerHTML = o;
   }
   ks.addEventListener('input', update);
   ks.addEventListener('change', () => ks.blur());
   document.addEventListener('keydown', (e) => {
     if (!slide.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
     const step = (d) => { ks.value = (parseFloat(ks.value) + d * parseFloat(ks.step)).toString(); update(); };
-    if (e.key === '1') step(-1); else if (e.key === '2') step(1);
+    if (e.key === '1') step(1); else if (e.key === '2') step(-1);
   });
   update();
 })();
