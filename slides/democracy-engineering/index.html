@@ -54,6 +54,10 @@ html[dir=rtl] .ref { text-align: right; }
 figcaption small { font-size: 18px; color: var(--gray); }
 .cplot { display: none; }
 .crowd.revealed .cplot { display: block; }
+.crowd.revealed .cplot { flex: 0 0 1150px; }
+.cplot svg { width: 100%; height: auto; display: block; }
+.crowd.revealed .row2 img { height: 560px; width: auto; }
+.crowd.revealed .row2 { gap: 30px; }
 .crowd.revealed .crowdbox { display: none; }
 .knob1 { display: flex; flex-direction: column; gap: 24px; margin-block: auto; align-items: center; }
 .kpeople svg { width: 1300px; height: auto; }
@@ -146,7 +150,7 @@ figcaption { font-size: 28px; color: var(--gray); }
 
     </div>
   </div>
-  <p class="keyhint"><i>1</i> עוד ניחוש, ובסוף התשובה · <i>3</i> הכול · <i>2</i> סבב חדש</p>
+  <p class="keyhint"><i>1</i> עוד ניחוש, ובסוף התשובה · <i>2</i> סבב חדש</p>
 </section>
 <!-- 6 --><section class="slide light">
   <h2>בדיוק כמו השור של גלטון</h2>
@@ -505,43 +509,53 @@ document.querySelectorAll('.tex').forEach(el => {
   const median = (a) => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   const fmt = (x) => (Math.round(x * 10) / 10).toLocaleString('en-US');
   function render(vals, shown, truth) {
-    const W = 860, H = 620, x0 = 50, x1 = 810, yb = 470;
-    const top = Math.max(600, Math.ceil(Math.max(TRUTH, ...vals.slice(0, Math.max(shown, 1)).map(v => Math.min(v, 3000))) * 1.15 / 100) * 100);
+    // dot plot of the revealed guesses; rows below for median and mean; the newest guess is highlighted
+    const W = 900, H = 640, x0 = 60, x1 = 860, yb = 330;
+    const sh = vals.slice(0, shown);
+    const top = Math.max(500, Math.ceil(Math.max(TRUTH, ...sh.map(v => Math.min(v, 5000))) * 1.1 / 100) * 100);
     const X = (v) => x0 + Math.min(v, top) / top * (x1 - x0);
-    let o = `<line x1="${x0}" y1="${yb}" x2="${x1}" y2="${yb}" stroke="#26282C" stroke-width="3"/>`;
-    for (let t = 0; t <= top; t += top / 4) o += `<text x="${X(t)}" y="${yb + 40}" font-size="26" fill="#5F6368" text-anchor="middle">${t}</text>`;
+    const T = (x, y, s, size, col, w, anchor) => `<text x="${x}" y="${y}" font-size="${size}" font-weight="${w || 700}" fill="${col}" text-anchor="${anchor || 'middle'}" direction="rtl">${s}</text>`;
+    let o = truth ? `<line x1="${X(TRUTH)}" y1="60" x2="${X(TRUTH)}" y2="${yb + 200}" stroke="#F7941D" stroke-width="6" stroke-dasharray="12 8"/>` : '';
+    for (let k = 0; k <= 4; k++) {
+      const t = Math.round(top * k / 4);
+      o += `<line x1="${X(t)}" y1="${yb}" x2="${X(t)}" y2="${yb + 10}" stroke="#26282C" stroke-width="2"/>` + T(X(t), yb + 40, t, 24, '#5F6368', 400);
+    }
+    o += `<line x1="${x0}" y1="${yb}" x2="${x1}" y2="${yb}" stroke="#26282C" stroke-width="3"/>`;
     const bins = {};
-    vals.slice(0, shown).forEach(v => {
-      const b = Math.round(X(v) / 14); bins[b] = (bins[b] || 0) + 1;
-      const y = yb - 12 - (bins[b] - 1) * 16;
-      o += `<circle cx="${b * 14}" cy="${Math.max(y, 120)}" r="7" fill="#5F6368"/>`;
+    sh.forEach((v, k) => {
+      const b = Math.round(X(v) / 22); bins[b] = (bins[b] || 0) + 1;
+      const y = Math.max(yb - 14 - (bins[b] - 1) * 24, 70);
+      const last = k === shown - 1 && !truth;
+      o += `<circle cx="${b * 22}" cy="${y}" r="${last ? 13 : 10}" fill="${last ? '#F7941D' : '#9AA0A6'}" stroke="${last ? '#26282C' : 'none'}" stroke-width="2"/>`;
+      if (last) o += T(b * 22, y - 24, v, 30, '#26282C', 800);
     });
     if (shown) {
-      const sh = vals.slice(0, shown), med = median(sh), mean = sh.reduce((a, b) => a + b, 0) / sh.length;
-      [[med, 'חציון', '#3A7BC8', 40], [mean, 'ממוצע', '#3E9B4F', 80]].forEach(([v, lab, col, dy]) => {
-        o += `<line x1="${X(v)}" y1="${yb + 8}" x2="${X(v)}" y2="100" stroke="${col}" stroke-width="5"/>`;
-        o += `<text x="${X(v)}" y="${100 - dy + 30}" font-size="30" font-weight="800" fill="${col}" text-anchor="middle" direction="rtl">${lab}: ${fmt(v)}</text>`;
+      const med = median(sh), mean = sh.reduce((a, b) => a + b, 0) / sh.length;
+      [[med, 'חציון', '#3A7BC8', yb + 100], [mean, 'ממוצע', '#3E9B4F', yb + 170]].forEach(([v, lab, col, y]) => {
+        o += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${col}" stroke-width="2" stroke-opacity=".25"/>`;
+        o += `<line x1="${X(v)}" y1="${yb}" x2="${X(v)}" y2="${y}" stroke="${col}" stroke-width="2" stroke-dasharray="4 6"/>`;
+        o += `<rect x="${X(v) - 52}" y="${y - 22}" width="104" height="44" rx="22" fill="${col}"/>` + T(X(v), y + 10, fmt(v), 28, '#fff', 800);
+        o += T(x1 + 30, y + 10, lab, 30, col, 800, 'start');
       });
     }
     if (truth) {
-      o += `<line x1="${X(TRUTH)}" y1="${yb + 8}" x2="${X(TRUTH)}" y2="60" stroke="#F7941D" stroke-width="7" stroke-dasharray="14 8"/>`;
-      o += `<text x="${X(TRUTH)}" y="${yb + 90}" font-size="38" font-weight="800" fill="#F7941D" text-anchor="middle" direction="rtl">התשובה: ${TRUTH}</text>`;
+      o += `<rect x="${X(TRUTH) - 110}" y="8" width="220" height="50" rx="25" fill="#F7941D"/>` + T(X(TRUTH), 43, 'התשובה: ' + TRUTH, 30, '#26282C', 800);
     }
-    o += `<text x="${x1}" y="${yb + 140}" font-size="28" fill="#5F6368" text-anchor="start" direction="rtl">${shown} ניחושים</text>`;
-    plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Heebo, Arial, sans-serif">${o}</svg>`;
+    o += T(x0, yb + 260, shown + ' ניחושים', 28, '#5F6368', 700, 'end');
+    plot.innerHTML = `<svg viewBox="0 0 ${W + 100} ${H}" width="${W + 100}" height="${H}" font-family="Heebo, Arial, sans-serif">${o}</svg>`;
   }
   let vals = [], shown = 0;
   async function fetchVals() {
     try { vals = (await (await fetch(API + 'api/values?r=' + round, { cache: 'no-store' })).json()).values || vals; } catch (e) {}
   }
-  // key 1: one more guess appears; after the last one, the answer. key 3: all remaining guesses. key 2: new round.
+  // key 1: one more guess appears; after the last one, the answer. key 2: new round.
   document.addEventListener('keydown', async (e) => {
     if (!slide.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === '1' || e.key === '3') {
+    if (e.key === '1') {
       if (stage === 2) return;
       await fetchVals();
       slide.classList.add('revealed');
-      if (shown < vals.length) { shown = e.key === '3' ? vals.length : shown + 1; stage = 1; render(vals, shown, false); }
+      if (shown < vals.length) { shown++; stage = 1; render(vals, shown, false); }
       else if (stage === 1 || !vals.length) { stage = 2; render(vals, shown, true); }
     } else if (e.key === '2') {
       suffix = '-' + Date.now().toString(36);
