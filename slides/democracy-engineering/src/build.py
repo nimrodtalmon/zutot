@@ -848,7 +848,7 @@ S(f'''<section class="slide light crowd" id="crowd">
 
     </div>
   </div>
-  <p class="keyhint"><i>1</i> חשיפה, ואז התשובה · <i>2</i> סבב חדש</p>
+  <p class="keyhint"><i>1</i> עוד ניחוש, ובסוף התשובה · <i>3</i> הכול · <i>2</i> סבב חדש</p>
 </section>''')
 
 S(f'''<section class="slide light">
@@ -1330,26 +1330,23 @@ document.querySelectorAll('.tex').forEach(el => {
     o += `<text x="${x1}" y="${yb + 140}" font-size="28" fill="#5F6368" text-anchor="start" direction="rtl">${shown} ניחושים</text>`;
     plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Heebo, Arial, sans-serif">${o}</svg>`;
   }
-  async function reveal() {
-    let vals = [];
-    try { vals = (await (await fetch(API + 'api/values?r=' + round, { cache: 'no-store' })).json()).values || []; } catch (e) {}
-    slide.classList.add('revealed');
-    let shown = 0;
-    const step = Math.max(40, Math.min(300, 6000 / Math.max(vals.length, 1)));
-    clearInterval(timer);
-    render(vals, 0, false);
-    timer = setInterval(() => { shown++; render(vals, Math.min(shown, vals.length), false); if (shown >= vals.length) clearInterval(timer); }, step);
-    slide._vals = vals;
+  let vals = [], shown = 0;
+  async function fetchVals() {
+    try { vals = (await (await fetch(API + 'api/values?r=' + round, { cache: 'no-store' })).json()).values || vals; } catch (e) {}
   }
-  document.addEventListener('keydown', (e) => {
+  // key 1: one more guess appears; after the last one, the answer. key 3: all remaining guesses. key 2: new round.
+  document.addEventListener('keydown', async (e) => {
     if (!slide.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === '1') {
-      if (stage === 0) { stage = 1; reveal(); }
-      else if (stage === 1) { stage = 2; clearInterval(timer); const v = slide._vals || []; render(v, v.length, true); }
+    if (e.key === '1' || e.key === '3') {
+      if (stage === 2) return;
+      await fetchVals();
+      slide.classList.add('revealed');
+      if (shown < vals.length) { shown = e.key === '3' ? vals.length : shown + 1; stage = 1; render(vals, shown, false); }
+      else if (stage === 1 || !vals.length) { stage = 2; render(vals, shown, true); }
     } else if (e.key === '2') {
       suffix = '-' + Date.now().toString(36);
       try { localStorage.setItem('crowd-suffix-' + day, suffix); } catch (err) {}
-      round = 'de' + day + suffix; drawQR(); stage = 0; clearInterval(timer);
+      round = 'de' + day + suffix; drawQR(); stage = 0; vals = []; shown = 0;
       slide.classList.remove('revealed'); plot.innerHTML = ''; poll();
     }
   });
